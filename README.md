@@ -3,32 +3,28 @@
 <br/>
 <br/>
 
-<img src="Logo.png" alt="BitChord app icon" width="200" />
+<img src="Logo.png" alt="Super.music app icon" width="200" />
 
-# BitChord
+# Super.music
 
-### Aesthetic YouTube Music Client
-
-<br/>
-
-[![Latest release](https://img.shields.io/github/v/release/kushagrasinghx/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/releases)
-[![License](https://img.shields.io/github/license/kushagrasinghx/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/kushagrasinghx/BitChord/total?style=for-the-badge&labelColor=0d1117)](https://github.com/kushagrasinghx/BitChord/releases)
-[![Listening now](https://api.bitchord.kushagrasingh.in/api/stats/live/badge.svg)](https://api.bitchord.kushagrasingh.in/api/stats/live)
+### Personal YouTube Music Client (Customized Fork of [BitChord](https://github.com/kushagrasinghx/BitChord))
 
 <br/>
 
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
+[![Latest release](https://img.shields.io/github/v/release/TheLegend96/SuperMusic?style=for-the-badge&labelColor=0d1117)](https://github.com/TheLegend96/SuperMusic/releases)
+[![License](https://img.shields.io/github/license/TheLegend96/SuperMusic?style=for-the-badge&labelColor=0d1117)](https://github.com/TheLegend96/SuperMusic/blob/main/LICENSE)
 
 <br/>
 
-<a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Featured on FMHY" height="55"/></a>
-<a href="https://trendshift.io/repositories/177639?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-177639" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/177639" alt="kushagrasinghx%2FBitChord | Trendshift" width="250" height="55"/></a>
+[**Download APK**](https://github.com/TheLegend96/SuperMusic/releases) · [**Features**](#features) · [**License (GPLv3)**](#license) · [**Disclaimer**](#disclaimer)
 
 </div>
 
+> [!NOTE]
+> **Modification Notice (GPLv3):** Super.music is a customized personal fork of [BitChord](https://github.com/kushagrasinghx/BitChord) (modified December 2026: rebranded to Super.music, package ID `com.super.music`, disabled upstream self-update checks, and updated SDK build configuration). Licensed under the **GNU General Public License v3.0**.
+
 > [!IMPORTANT]
-> BitChord is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+> Super.music is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
 
 ---
 
@@ -89,9 +85,9 @@
 
 <h1><a id="download"></a>Download</h1>
 
-<a href="https://github.com/kushagrasinghx/BitChord/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
+<a href="https://github.com/TheLegend96/SuperMusic/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
 
-Grab the latest signed APK from the [Releases](https://github.com/kushagrasinghx/BitChord/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
+Grab the latest signed APK from the [SuperMusic Releases](https://github.com/TheLegend96/SuperMusic/releases) page (`SuperMusic-v1.10.1-arm64-v8a.apk` for modern Android phones, or `SuperMusic-v1.10.1-universal.apk` for all devices). Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
 
 </div>
