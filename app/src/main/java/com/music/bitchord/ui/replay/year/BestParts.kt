@@ -2,6 +2,8 @@ package com.music.bitchord.ui.replay.year
 
 import android.content.Context
 import android.util.Log
+import com.music.bitchord.data.bestpart.AutoBestPart
+import com.music.bitchord.data.bestpart.AutoBestPartSource
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.lyrics.EmbeddedLyrics
 import com.music.bitchord.data.lyrics.LyricLine
@@ -50,6 +52,19 @@ object BestParts {
 
     /** What is already known about [videoId], without asking anything. */
     fun known(videoId: String): BestPartStart? = starts[videoId]
+
+    /** Known non-fallback auto suggestion for [videoId], without network/lyrics lookup. */
+    fun knownAuto(videoId: String): AutoBestPart? = starts[videoId]?.toAutoBestPart()
+
+    /** Auto suggestion for [song] (`HEATMAP` or `LYRICS`), or null when only fallback exists. */
+    suspend fun autoFor(context: Context, song: Song): AutoBestPart? =
+        startFor(context, song).toAutoBestPart()
+
+    private fun BestPartStart.toAutoBestPart(): AutoBestPart? = when (source) {
+        BestPartStart.Source.HEATMAP -> AutoBestPart(startMs, AutoBestPartSource.HEATMAP)
+        BestPartStart.Source.LYRICS -> AutoBestPart(startMs, AutoBestPartSource.LYRICS)
+        BestPartStart.Source.FALLBACK -> null
+    }
 
     /**
      * Where [song]'s best part starts.

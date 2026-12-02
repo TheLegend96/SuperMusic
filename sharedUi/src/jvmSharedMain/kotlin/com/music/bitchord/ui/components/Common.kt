@@ -30,7 +30,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -602,6 +605,7 @@ private fun SongRowContent(
         if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
+        UserBestPartBadge(song.videoId, subtitleColor)
         if (selected) {
             Spacer(Modifier.width(8.dp))
             Icon(
@@ -803,6 +807,22 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
         contentDescription = stringResource(Res.string.downloaded),
         tint = tint,
         modifier = modifier.size(16.dp),
+    )
+}
+
+@Composable
+fun UserBestPartBadge(videoId: String, tint: Color, modifier: Modifier = Modifier) {
+    val host = com.music.bitchord.ui.player.PlayerPlatform.hostOrNull() ?: return
+    val hasSaved by remember(videoId, host) {
+        host.userBestPartSongIds.map { videoId in it }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = videoId in host.userBestPartSongIds.value)
+    if (!hasSaved) return
+    Spacer(Modifier.width(6.dp))
+    Icon(
+        Icons.Rounded.Bookmark,
+        contentDescription = stringResource(Res.string.best_parts),
+        tint = tint,
+        modifier = modifier.size(14.dp),
     )
 }
 

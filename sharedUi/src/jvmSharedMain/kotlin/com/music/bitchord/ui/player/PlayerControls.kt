@@ -45,9 +45,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +59,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.rememberCoroutineScope
+import com.music.bitchord.data.bestpart.AutoBestPart
+import com.music.bitchord.data.bestpart.BestPartLoopRange
+import com.music.bitchord.data.bestpart.BestPartMath
+import com.music.bitchord.data.bestpart.UserBestPart
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Spacer
@@ -225,6 +239,7 @@ internal fun PlayerScrubber(
     /** An analysed Automix handoff, drawn as a travelling sheen. */
     mixing: Boolean,
     transitionWindow: ClosedFloatingPointRange<Float>?,
+    bestPartMarkers: List<ScrubberMarker> = emptyList(),
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
     centerLabel: @Composable BoxScope.() -> Unit = {},
@@ -254,6 +269,7 @@ internal fun PlayerScrubber(
             activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
             inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
             markerColor = ink?.marker ?: Color.White.copy(alpha = 0.5f),
+            markers = bestPartMarkers,
         )
         Box(
             modifier = Modifier
@@ -496,25 +512,68 @@ private fun NerdStatsLines(song: Song) {
     }
 }
 
+/** Combined auto + listener-saved best parts for the active player track. */
+@Immutable
+internal data class SongBestPartsState(
+    val auto: AutoBestPart? = null,
+    val userParts: List<UserBestPart> = emptyList(),
+    val activeLoop: BestPartLoopRange? = null,
+) {
+    fun scrubberMarkers(durationMs: Long): List<ScrubberMarker> {
+        if (durationMs <= 0L) return emptyList()
+        val result = ArrayList<ScrubberMarker>(userParts.size + 1)
+        auto?.let { a ->
+            result += ScrubberMarker(
+                startFraction = (a.startMs.toFloat() / durationMs).coerceIn(0f, 1f),
+                isUser = false,
+            )
+        }
+        for (part in userParts) {
+            val start = (part.startMs.toFloat() / durationMs).coerceIn(0f, 1f)
+            val end = part.endMs?.takeIf { part.hasRange }
+                ?.let { (it.toFloat() / durationMs).coerceIn(start, 1f) }
+            result += ScrubberMarker(
+                startFraction = start,
+                endFraction = end,
+                isUser = true,
+                activeLoop = activeLoop?.partId == part.id,
+            )
+        }
+        return result
+    }
+}
+
+@Composable
+internal fun rememberSongBestParts(song: Song): SongBestPartsState {
+    val auto by produceState<AutoBestPart?>(null, song.videoId) {
+        value = runCatching { PlayerPlatform.host.autoBestPart(song) }.getOrNull()
+    }
+    val userParts by remember(song.videoId) {
+        PlayerPlatform.host.observeUserBestParts(song)
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val activeLoop by PlayerPlatform.host.activeBestPartLoop.collectAsStateWithLifecycle()
+    val matchingLoop = activeLoop?.takeIf { it.songId == song.videoId }
+    return remember(auto, userParts, matchingLoop) {
+        SongBestPartsState(auto = auto, userParts = userParts, activeLoop = matchingLoop)
+    }
+}
+
 /**
- * "Best Part": a glass pill on the artwork that skips to the part of the song
- * people replay most, or failing that to its chorus.
- *
- * Offered only while it is still ahead: once the playhead has reached the best
- * part, by the button or by just listening, it goes for the rest of the track.
- * A track with no best part known (no replay curve, no synced lyrics to find a
- * chorus in) never shows it, rather than guessing.
- *
- * The same material as the ⋯ menu: its frost, blurring the player under it,
- * with a light rim to read as glass over the artwork.
+ * Frosted glass capsule on the artwork that lets listeners jump to the app's
+ * suggested best part, jump or replay their own saved moments, mark a new
+ * best part in one tap (even inside the same section), or open the full manager.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun BestPartPill(
     song: Song,
+    durationMs: Long,
     position: PlaybackPosition,
+    bestParts: SongBestPartsState,
     /** Blurred under the pill: the player's own haze. Null draws it flat. */
     hazeState: HazeState?,
     onSeek: (Long) -> Unit,
+    onOpenManager: (initialEditPartId: String?) -> Unit,
     modifier: Modifier = Modifier,
     /**
      * Whether a drawer or the ⋯ menu is up over the player. Those blur the
@@ -525,24 +584,40 @@ internal fun BestPartPill(
 ) {
     val enabled by PlayerSettings.showBestPart.collectAsStateWithLifecycle()
     if (!enabled) return
-    val start by produceState<Long?>(null, song.videoId) {
-        value = runCatching { PlayerPlatform.host.bestPartMs(song) }.getOrNull()
+    val scope = rememberCoroutineScope()
+    val auto = bestParts.auto
+    val userParts = bestParts.userParts
+    val activeLoop = bestParts.activeLoop
+
+    // Remembered per track: having been heard only hides the auto-upcoming shortcut.
+    var autoHeard by remember(song.videoId) { mutableStateOf(false) }
+    val autoAt = auto?.startMs
+    val autoAhead by remember(autoAt, position) {
+        derivedStateOf { autoAt != null && position.positionMs < autoAt - AHEAD_SLACK_MS }
     }
-    // Remembered per track: having been heard is what puts the button away.
-    var heard by remember(song.videoId) { mutableStateOf(false) }
-    val at = start
-    // Read through derivedStateOf, so the pill recomposes as the playhead
-    // crosses the best part, not on every tick of it.
-    val ahead by remember(at, position) {
-        derivedStateOf { at != null && position.positionMs < at - AHEAD_SLACK_MS }
+    val reachingAuto by remember(autoAt, position) {
+        derivedStateOf { autoAt != null && position.positionMs in (autoAt - AHEAD_SLACK_MS)..(autoAt + HEARD_WINDOW_MS) }
     }
-    val reaching by remember(at, position) {
-        // Only a playhead inside the best part counts as hearing it. Further on
-        // is a reading left over from the last track, or a skip past it, and
-        // the button should come back for a seek to before it.
-        derivedStateOf { at != null && position.positionMs in (at - AHEAD_SLACK_MS)..(at + HEARD_WINDOW_MS) }
+    LaunchedEffect(reachingAuto) { if (reachingAuto) autoHeard = true }
+
+    val shortcut by remember(userParts, activeLoop, position) {
+        derivedStateOf {
+            BestPartMath.pickUserShortcut(
+                userParts = userParts,
+                positionMs = position.positionMs,
+                aheadSlackMs = AHEAD_SLACK_MS,
+                activeLoopPartId = activeLoop?.partId,
+            )
+        }
     }
-    LaunchedEffect(reaching) { if (reaching) heard = true }
+
+    var justSaved by remember(song.videoId) { mutableStateOf<UserBestPart?>(null) }
+    LaunchedEffect(justSaved?.id) {
+        if (justSaved != null) {
+            delay(JUST_SAVED_BANNER_MS)
+            justSaved = null
+        }
+    }
 
     // Not while Automix is mixing into the next track: what is ahead then is
     // the next song, not this one's best part.
@@ -552,9 +627,7 @@ internal fun BestPartPill(
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val autoMixHold = rememberAutoMixFrostHold()
     AnimatedVisibility(
-        visible = at != null && ahead && !heard && !mixing,
-        // A fade either way. The room it takes opens and closes around the
-        // fade, so the stats over it glide instead of jumping.
+        visible = !mixing,
         enter = expandVertically(tween(BEST_PART_FADE_MS)) +
             fadeIn(tween(BEST_PART_FADE_MS, delayMillis = BEST_PART_FADE_MS / 2)),
         exit = fadeOut(tween(BEST_PART_FADE_MS)) +
@@ -562,24 +635,37 @@ internal fun BestPartPill(
         modifier = modifier,
     ) {
         val shape = CircleShape
-        val label = stringResource(Res.string.best_part)
-        val description = stringResource(Res.string.best_part_description)
         val chrome = LocalPlayerChrome.current
+        val accent = MaterialTheme.colorScheme.primary
+        val savedNow = justSaved
+        val showAutoChip = autoAt != null && autoAhead && !autoHeard
+        val canOpenManager = auto != null || userParts.isNotEmpty()
+        val markDescription = stringResource(Res.string.best_part_mark_description)
+        val manageDescription = stringResource(Res.string.best_part_manage_description)
+
+        val saveCurrentMoment: () -> Unit = {
+            haptics.play(Haptic.Select)
+            val capturedMs = position.positionMs
+            scope.launch {
+                val created = PlayerPlatform.host.saveUserBestPart(
+                    song = song,
+                    startMs = capturedMs,
+                    durationMs = durationMs.takeIf { it > 0L },
+                )
+                if (created != null) {
+                    justSaved = created
+                }
+            }
+        }
+
         Box(
             modifier = Modifier
                 .padding(top = 8.dp)
+                .widthIn(max = 320.dp)
                 .clip(shape)
                 .glassFrost(hazeState, flat = reduceDynamicBlur || overlayOpen() || autoMixHold())
-                .clickable(role = Role.Button) {
-                    val target = at ?: return@clickable
-                    haptics.play(Haptic.Tap)
-                    heard = true
-                    onSeek(target)
-                }
-                .semantics { contentDescription = description },
+                .animateContentSize(animationSpec = tween(220, easing = FastOutSlowInEasing)),
         ) {
-            // The star and ⋯ discs' own fill over the frost, so the three
-            // read as one material, then the rim over both.
             Box(
                 Modifier
                     .matchParentSize()
@@ -587,27 +673,284 @@ internal fun BestPartPill(
                     .background(discFill(chrome)),
             )
             Box(Modifier.matchParentSize().glassRim(shape))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 12.dp, end = 15.dp, top = 7.dp, bottom = 7.dp),
-            ) {
-                Icon(
-                    imageVector = BitChordIcons.MusicNote,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.W700,
-                    color = Color.White,
-                    maxLines = 1,
-                )
+
+            if (savedNow != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clickable(role = Role.Button) {
+                                haptics.play(Haptic.Tap)
+                                justSaved = null
+                                onOpenManager(savedNow.id)
+                            }
+                            .padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = stringResource(
+                                Res.string.best_part_saved_at,
+                                BestPartMath.formatTimestampMs(savedNow.startMs),
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.W600,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = Color.White,
+                            maxLines = 1,
+                        )
+                    }
+                    BestPartPillDivider()
+                    Box(
+                        modifier = Modifier
+                            .clickable(role = Role.Button) {
+                                haptics.play(Haptic.Tap)
+                                val id = savedNow.id
+                                justSaved = null
+                                onOpenManager(id)
+                            }
+                            .padding(start = 10.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.best_part_edit),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                            color = accent,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    var hasPreviousSegment = false
+
+                    if (showAutoChip && autoAt != null) {
+                        hasPreviousSegment = true
+                        val autoDesc = stringResource(Res.string.best_part_description)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .combinedClickable(
+                                    role = Role.Button,
+                                    onClick = {
+                                        haptics.play(Haptic.Tap)
+                                        autoHeard = true
+                                        PlayerPlatform.host.clearBestPartLoop()
+                                        onSeek(autoAt)
+                                    },
+                                    onLongClick = {
+                                        haptics.play(Haptic.Select)
+                                        onOpenManager(null)
+                                    },
+                                )
+                                .semantics { contentDescription = autoDesc }
+                                .padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+                        ) {
+                            Icon(
+                                imageVector = BitChordIcons.MusicNote,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            val autoLabel = if (shortcut != null) {
+                                "${stringResource(Res.string.best_part_auto_label)} ${BestPartMath.formatTimestampMs(autoAt)}"
+                            } else {
+                                "${stringResource(Res.string.best_part)} · ${BestPartMath.formatTimestampMs(autoAt)}"
+                            }
+                            Text(
+                                text = autoLabel,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.W600,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = Color.White,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    shortcut?.let { userPart ->
+                        if (hasPreviousSegment) BestPartPillDivider()
+                        hasPreviousSegment = true
+                        val isLooping = activeLoop?.partId == userPart.id
+                        val shortName = userPart.label ?: stringResource(Res.string.best_part_my_part)
+                        val timeText = BestPartMath.formatTimestampMs(userPart.startMs)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .combinedClickable(
+                                    role = Role.Button,
+                                    onClick = {
+                                        haptics.play(Haptic.Tap)
+                                        if (activeLoop != null && activeLoop.partId != userPart.id) {
+                                            PlayerPlatform.host.clearBestPartLoop()
+                                        }
+                                        onSeek(userPart.startMs)
+                                    },
+                                    onLongClick = {
+                                        haptics.play(Haptic.Select)
+                                        onOpenManager(userPart.id)
+                                    },
+                                )
+                                .padding(
+                                    start = if (showAutoChip) 10.dp else 12.dp,
+                                    end = 10.dp,
+                                    top = 7.dp,
+                                    bottom = 7.dp,
+                                ),
+                        ) {
+                            Icon(
+                                imageVector = if (isLooping) BitChordIcons.Repeat else Icons.Rounded.Bookmark,
+                                contentDescription = null,
+                                tint = if (isLooping) accent else Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = shortName,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 88.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = timeText,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.W500,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = if (isLooping) accent else Color.White.copy(alpha = 0.78f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    if (canOpenManager) {
+                        if (hasPreviousSegment) BestPartPillDivider()
+                        val showCount = userParts.size > 1
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clickable(role = Role.Button) {
+                                    haptics.play(Haptic.Tap)
+                                    onOpenManager(null)
+                                }
+                                .semantics { contentDescription = manageDescription }
+                                .padding(
+                                    start = if (hasPreviousSegment) 9.dp else 12.dp,
+                                    end = 9.dp,
+                                    top = 7.dp,
+                                    bottom = 7.dp,
+                                ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bookmarks,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.9f),
+                                modifier = Modifier.size(14.dp),
+                            )
+                            if (showCount) {
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "${userParts.size}",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.W600,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = Color.White.copy(alpha = 0.9f),
+                                    maxLines = 1,
+                                )
+                            } else if (!hasPreviousSegment && autoAt != null) {
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = BestPartMath.formatTimestampMs(autoAt),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.W500,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        hasPreviousSegment = true
+                    }
+
+                    if (hasPreviousSegment) {
+                        BestPartPillDivider()
+                        Box(
+                            modifier = Modifier
+                                .clickable(role = Role.Button, onClick = saveCurrentMoment)
+                                .semantics { contentDescription = markDescription }
+                                .padding(start = 9.dp, end = 11.dp, top = 7.dp, bottom = 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.BookmarkAdd,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .combinedClickable(
+                                    role = Role.Button,
+                                    onClick = saveCurrentMoment,
+                                    onLongClick = {
+                                        haptics.play(Haptic.Select)
+                                        onOpenManager(null)
+                                    },
+                                )
+                                .semantics { contentDescription = markDescription }
+                                .padding(start = 12.dp, end = 13.dp, top = 7.dp, bottom = 7.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.BookmarkAdd,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(Res.string.best_part_save_here),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                                color = Color.White,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun BestPartPillDivider() {
+    Box(
+        Modifier
+            .width(1.dp)
+            .height(16.dp)
+            .background(Color.White.copy(alpha = 0.22f)),
+    )
 }
 
 /** Just short of the best part already counts as there, so the pill doesn't flash back on a late reading. */
@@ -617,6 +960,7 @@ private const val AHEAD_SLACK_MS = 400L
 private const val HEARD_WINDOW_MS = 20_000L
 
 private const val BEST_PART_FADE_MS = 280
+private const val JUST_SAVED_BANNER_MS = 3_500L
 
 /** Thinner than the menu's slab, so the glass reads as glass over the artwork. */
 private const val GLASS_SLAB_ALPHA = 0.38f

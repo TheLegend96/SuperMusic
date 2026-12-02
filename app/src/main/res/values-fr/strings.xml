@@ -1625,4 +1625,15 @@
     <string name="replay_year_summary_minutes">Minutes écoutées</string>
     <string name="replay_year_mute">Couper le son de la story</string>
     <string name="replay_year_unmute">Réactiver le son de la story</string>
+    <string name="best_parts">Meilleurs passages</string>
+    <string name="best_part_auto_row">Passage auto · %1$s</string>
+    <string name="best_part_my_part_default">Mon passage</string>
+    <string name="best_part_my_part_numbered">Mon passage %1$d</string>
+    <string name="best_part_save_current">Enregistrer l\'actuel (%1$s)</string>
+    <string name="best_part_add_manual">Ajouter un repère temporel</string>
+    <string name="best_part_menu_subtitle">Aller aux sections suggérées ou enregistrées</string>
+    <string name="best_part_saved_count">%1$d enregistrés</string>
+    <string name="best_part_none_yet">Aucun passage enregistré</string>
+    <string name="best_part_same_as_auto">Même section que l\'auto</string>
+    <string name="best_part_save_at_time">Enregistrer à %1$s</string>
 </resources>

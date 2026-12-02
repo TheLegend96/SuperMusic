@@ -1619,4 +1619,15 @@
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
+    <string name="best_parts">बेस्ट पार्ट्स</string>
+    <string name="best_part_auto_row">ऑटो बेस्ट पार्ट · %1$s</string>
+    <string name="best_part_my_part_default">मेरा पार्ट</string>
+    <string name="best_part_my_part_numbered">मेरा पार्ट %1$d</string>
+    <string name="best_part_save_current">मौजूदा हिस्सा सेव करें (%1$s)</string>
+    <string name="best_part_add_manual">कस्टम टाइमस्टैम्प जोड़ें</string>
+    <string name="best_part_menu_subtitle">सुझाए गए या सेव किए गए हिस्सों पर जाएँ</string>
+    <string name="best_part_saved_count">%1$d सेव</string>
+    <string name="best_part_none_yet">अभी तक कोई पार्ट सेव नहीं</string>
+    <string name="best_part_same_as_auto">ऑटो जैसा ही हिस्सा</string>
+    <string name="best_part_save_at_time">%1$s पर सेव करें</string>
 </resources>

@@ -5,6 +5,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
+import com.music.bitchord.data.bestpart.AutoBestPart
+import com.music.bitchord.data.bestpart.AutoBestPartSource
+import com.music.bitchord.data.bestpart.BestPartLoopRange
+import com.music.bitchord.data.bestpart.UserBestPart
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.listentogether.PartyMember
 import com.music.bitchord.data.lyrics.LyricLine
@@ -19,8 +23,11 @@ import com.music.bitchord.data.settings.MixTransitionView
 import com.music.bitchord.data.settings.TransitionWindow
 import com.music.bitchord.playback.AutoMixVisualState
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Everything the player takes from the application it is drawn in.
@@ -64,7 +71,44 @@ interface PlayerHost {
      * or failing that its chorus. Null when neither is known — a guess is not
      * worth a button.
      */
-    suspend fun bestPartMs(song: Song): Long? = null
+    suspend fun bestPartMs(song: Song): Long? = autoBestPart(song)?.startMs
+
+    /** App-detected best part (`HEATMAP` or `LYRICS`), read-only and never overwritten by user markers. */
+    suspend fun autoBestPart(song: Song): AutoBestPart? = null
+
+    /** Stream of listener-saved best parts for [song], sorted chronologically. */
+    fun observeUserBestParts(song: Song): Flow<List<UserBestPart>> = flowOf(emptyList())
+
+    /** Track ids that currently have at least one listener-saved best part. */
+    val userBestPartSongIds: StateFlow<Set<String>> get() = defaultBestPartSongIds
+
+    /** Active section loop across the player, if any. */
+    val activeBestPartLoop: StateFlow<BestPartLoopRange?> get() = defaultBestPartLoop
+
+    /** Saves a new custom best part for [song] without overwriting auto or existing entries. */
+    suspend fun saveUserBestPart(
+        song: Song,
+        startMs: Long,
+        endMs: Long? = null,
+        label: String? = null,
+        durationMs: Long? = null,
+    ): UserBestPart? = null
+
+    /** Updates an existing saved best part for [song]. */
+    suspend fun updateUserBestPart(
+        song: Song,
+        part: UserBestPart,
+        durationMs: Long? = null,
+    ): UserBestPart? = null
+
+    /** Removes a saved best part from [song]. */
+    suspend fun deleteUserBestPart(song: Song, id: String): Boolean = false
+
+    /** Toggles looping on a ranged user best part; returns the active range or null when cleared. */
+    fun toggleBestPartLoop(song: Song, part: UserBestPart, durationMs: Long?): BestPartLoopRange? = null
+
+    /** Stops any active section loop. */
+    fun clearBestPartLoop() = Unit
 
     /** The looping clip over the cover, decoded however this platform decodes video. */
     @Composable
@@ -255,6 +299,8 @@ object PlayerPlatform {
     val host: PlayerHost
         get() = installed ?: error("PlayerPlatform.install() was never called")
 
+    fun hostOrNull(): PlayerHost? = installed
+
     fun install(host: PlayerHost) {
         installed = host
     }
@@ -331,6 +377,8 @@ internal val PlayerSettings: PlayerSettingsSource
     get() = PlayerPlatform.host.settings
 
 private val defaultAutoMixArtwork: StateFlow<AutoMixArtworkPreferences> = MutableStateFlow(AutoMixArtworkPreferences())
+private val defaultBestPartSongIds: StateFlow<Set<String>> = MutableStateFlow(emptySet())
+private val defaultBestPartLoop: StateFlow<BestPartLoopRange?> = MutableStateFlow(null)
 
 /** The lyric offset sheet's range, in milliseconds either way. */
 const val MIN_LYRICS_OFFSET_MS = -5_000

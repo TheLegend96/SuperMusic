@@ -1530,4 +1530,15 @@
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
+    <string name="best_parts">Đoạn hay nhất</string>
+    <string name="best_part_auto_row">Đoạn hay tự động · %1$s</string>
+    <string name="best_part_my_part_default">Đoạn của tôi</string>
+    <string name="best_part_my_part_numbered">Đoạn của tôi %1$d</string>
+    <string name="best_part_save_current">Lưu vị trí hiện tại (%1$s)</string>
+    <string name="best_part_add_manual">Thêm mốc thời gian tùy chỉnh</string>
+    <string name="best_part_menu_subtitle">Chuyển tới đoạn gợi ý hoặc đã lưu</string>
+    <string name="best_part_saved_count">Đã lưu %1$d</string>
+    <string name="best_part_none_yet">Chưa có đoạn nào được lưu</string>
+    <string name="best_part_same_as_auto">Cùng đoạn với tự động</string>
+    <string name="best_part_save_at_time">Lưu tại %1$s</string>
 </resources>

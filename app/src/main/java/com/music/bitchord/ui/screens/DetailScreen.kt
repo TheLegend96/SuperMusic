@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import com.music.bitchord.ui.components.liquidGlassRim
 import com.music.bitchord.ui.components.continuous
 import com.music.bitchord.ui.components.FadingText
+import com.music.bitchord.ui.components.UserBestPartBadge
 import com.music.bitchord.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -2111,6 +2112,7 @@ private fun CompactSongRow(
         if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
+        UserBestPartBadge(song.videoId, palette.onBackgroundVariant)
         RowMoreButton(onClick = onLongPress, tint = palette.onBackgroundVariant)
     }
 }

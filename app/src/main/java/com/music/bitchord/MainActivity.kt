@@ -228,6 +228,7 @@ import com.music.bitchord.playback.undoQueueEdit
 import com.music.bitchord.playback.fromAutoplay
 import com.music.bitchord.playback.hasYouTubeOriginal
 import com.music.bitchord.playback.loadAutoplayTracks
+import com.music.bitchord.playback.BestPartLoopController
 import com.music.bitchord.playback.playSongs
 import com.music.bitchord.playback.BoundedQueuePlanner
 import com.music.bitchord.playback.playBoundedContext
@@ -4673,10 +4674,39 @@ private fun BitChordApp(
                 value = song.localUri == null &&
                     withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
             }
+            val menuController = controller
+            val isMenuTrackPlaying = menuController?.currentMediaItem?.mediaId == song.videoId
             SongActionsMenu(
                 song = song,
                 fromQueue = fromQueue,
                 signedIn = signedIn,
+                currentPlaybackPositionMs = if (menuController != null && isMenuTrackPlaying) {
+                    { menuController.currentPosition }
+                } else null,
+                currentPlaybackDurationMs = if (menuController != null && isMenuTrackPlaying) {
+                    player.durationMs.takeIf { it > 0L } ?: menuController.duration.takeIf { it > 0L }
+                } else null,
+                onPlayFromTimestamp = { targetMs ->
+                    songActions = null
+                    val c = controller
+                    if (c != null) {
+                        if (c.currentMediaItem?.mediaId == song.videoId) {
+                            val duration = c.duration
+                            c.seekTo(
+                                if (duration > 0L) targetMs.coerceIn(0L, (duration - SEEK_END_GUARD_MS).coerceAtLeast(0L))
+                                else targetMs.coerceAtLeast(0L),
+                            )
+                            if (!c.isPlaying) c.play()
+                        } else {
+                            scope.launch {
+                                if (!refusedByHost()) {
+                                    BestPartLoopController.clear()
+                                    c.playSongs(listOf(song), 0, startPositionMs = targetMs)
+                                }
+                            }
+                        }
+                    }
+                },
                 likeStatus = likeStatusOf(song),
                 onPlayNext = { playNext(song); songActions = null },
                 onAddToQueue = { addToQueue(song); songActions = null },

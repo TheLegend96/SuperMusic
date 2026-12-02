@@ -1629,4 +1629,15 @@
     <string name="replay_year_summary_minutes">דקות האזנה</string>
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
+    <string name="best_parts">הקטעים הטובים</string>
+    <string name="best_part_auto_row">קטע אוטומטי · %1$s</string>
+    <string name="best_part_my_part_default">הקטע שלי</string>
+    <string name="best_part_my_part_numbered">הקטע שלי %1$d</string>
+    <string name="best_part_save_current">שמירת המיקום הנוכחי (%1$s)</string>
+    <string name="best_part_add_manual">הוספת חותמת זמן מותאמת</string>
+    <string name="best_part_menu_subtitle">מעבר לקטעים מוצעים או שמורים</string>
+    <string name="best_part_saved_count">%1$d נשמרו</string>
+    <string name="best_part_none_yet">עדיין אין קטעים שמורים</string>
+    <string name="best_part_same_as_auto">אותו קטע כמו האוטומטי</string>
+    <string name="best_part_save_at_time">שמירה ב-%1$s</string>
 </resources>

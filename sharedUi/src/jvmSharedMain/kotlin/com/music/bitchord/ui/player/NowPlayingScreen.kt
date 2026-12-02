@@ -1011,6 +1011,13 @@ fun NowPlayingScreen(
     var showAudioOutput by remember { mutableStateOf(false) }
     var showVideoQuality by remember { mutableStateOf(false) }
     var showLyricsProviders by remember { mutableStateOf(false) }
+    val songBestParts = rememberSongBestParts(song)
+    var showBestPartsDrawer by remember(song.videoId) { mutableStateOf(false) }
+    var bestPartsInitialEditId by remember(song.videoId) { mutableStateOf<String?>(null) }
+    val openBestPartsDrawer: (String?) -> Unit = { initialId ->
+        bestPartsInitialEditId = initialId
+        showBestPartsDrawer = true
+    }
     // Gated on the Bluetooth permission the first time — see [rememberOutputPicker].
     val openAudioOutput = rememberOutputPicker { showAudioOutput = true }
     // Listening in a party whose host has taken the controls: the transport
@@ -1301,7 +1308,8 @@ fun NowPlayingScreen(
     val overlayOpen = remember {
         derivedStateOf {
             currentMenuOpen() || showAudioPipeline || showCast || showAudioOutput || showVideoQuality ||
-                showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen
+                showLyricsProviders || showListenTogetherMembers || lyricsShare != null || currentLyricsOffsetOpen ||
+                showBestPartsDrawer
         }
     }
     val lyricsShareEnabled = lyricsShareAvailable
@@ -1315,6 +1323,23 @@ fun NowPlayingScreen(
             shareScope.launch {
                 val backdrop = runCatching { backdropLayer.toImageBitmap() }.getOrNull()
                 lyricsShare = request.copy(backdrop = backdrop)
+            }
+        },
+        onSaveBestPartSection = { rawStart, rawEnd, label ->
+            val adjustedStart = adjustedLyricsSeekTarget(rawStart, lyricsOffsetMs)
+            val adjustedEnd = rawEnd?.let { adjustedLyricsSeekTarget(it, lyricsOffsetMs) }
+            shareScope.launch {
+                val created = PlayerPlatform.host.saveUserBestPart(
+                    song = song,
+                    startMs = adjustedStart,
+                    endMs = adjustedEnd,
+                    label = label,
+                    durationMs = durationMs.takeIf { it > 0L },
+                )
+                if (created != null) {
+                    val formatted = com.music.bitchord.data.bestpart.BestPartMath.formatTimestampMs(created.startMs)
+                    PlayerPlatform.host.showMessage("Saved Best Part ($formatted)")
+                }
             }
         },
     )
@@ -1396,6 +1421,8 @@ fun NowPlayingScreen(
     PlayerBackHandler(enabled = showCast) { showCast = false }
 
     PlayerBackHandler(enabled = lyricsOffsetOpen, onBack = onDismissLyricsOffset)
+
+    PlayerBackHandler(enabled = showBestPartsDrawer) { showBestPartsDrawer = false }
 
     // Both of these sit ahead of [lyricsOpen]'s own handler — see the note on
     // the queue above — because both are drawn *over* the panel rather than
@@ -1989,6 +2016,23 @@ fun NowPlayingScreen(
                 onDismiss = { lyricsShare = null },
             )
         }
+        if (showBestPartsDrawer) {
+            BestPartsDrawer(
+                song = song,
+                durationMs = durationMs,
+                position = position,
+                auto = songBestParts.auto,
+                userParts = songBestParts.userParts,
+                activeLoop = songBestParts.activeLoop,
+                hazeState = playerHaze,
+                onSeek = onSeek,
+                initialEditingPartId = bestPartsInitialEditId,
+                onDismiss = {
+                    showBestPartsDrawer = false
+                    bestPartsInitialEditId = null
+                },
+            )
+        }
         MixViewOverlay(hazeState = playerHaze)
     }
 
@@ -2290,6 +2334,7 @@ fun NowPlayingScreen(
                             transitionWindow = transitionWindow
                                 ?.takeIf { !scrub.scrubbing && it.end > it.start }
                                 ?.let { it.start..it.end },
+                            bestPartMarkers = songBestParts.scrubberMarkers(durationMs),
                             onScrub = onScrub,
                             onScrubFinished = onScrubFinished,
                         ) {
@@ -2519,7 +2564,18 @@ fun NowPlayingScreen(
                                     // Faded with the player rather than flown with
                                     // the sleeve: the cover in the bar has none.
                                     .graphicsLayer { alpha = if (panelOpen) 0f else dockFade() },
-                                bestPart = { BestPartPill(song, position, playerHaze, onSeek, overlayOpen = { overlayOpen.value }) },
+                                bestPart = {
+                                    BestPartPill(
+                                        song = song,
+                                        durationMs = durationMs,
+                                        position = position,
+                                        bestParts = songBestParts,
+                                        hazeState = playerHaze,
+                                        onSeek = onSeek,
+                                        onOpenManager = openBestPartsDrawer,
+                                        overlayOpen = { overlayOpen.value },
+                                    )
+                                },
                             )
                         }
                     },
@@ -2569,6 +2625,7 @@ fun NowPlayingScreen(
                                     transitionWindow = transitionWindow
                                         ?.takeIf { !scrub.scrubbing && it.end > it.start }
                                         ?.let { it.start..it.end },
+                                    bestPartMarkers = songBestParts.scrubberMarkers(durationMs),
                                     onScrub = onScrub,
                                     onScrubFinished = onScrubFinished,
                                 ) {
@@ -2625,6 +2682,8 @@ fun NowPlayingScreen(
                                         !lyricPicker.overBudget,
                                     onCancel = lyricPicker.cancel,
                                     onShare = lyricPicker.share,
+                                    saveBestPartEnabled = lyricPicker.canSaveBestPart,
+                                    onSaveBestPart = lyricPicker.saveBestPart,
                                     hazeState = queueHaze,
                                 )
                             },
@@ -2994,7 +3053,7 @@ fun NowPlayingScreen(
                 // only a modest floor rather than an opaque status-bar surface.
                 val playerSubviewOpen = lyricsOpen || queueOpen || lyricsOffsetOpen ||
                     showAudioPipeline || showCast || showAudioOutput || showVideoQuality || showLyricsProviders ||
-                    lyricsShare != null
+                    lyricsShare != null || showBestPartsDrawer
                 val topGradientAlpha = if (playerSubviewOpen) {
                     maxOf(artworkStatusScrimAlpha, SUBVIEW_STATUS_SCRIM_MIN_ALPHA)
                 } else {
@@ -4055,7 +4114,18 @@ fun NowPlayingScreen(
                                             }
                                         },
                                     // Under the stats, or in their place with them off.
-                                    bestPart = { BestPartPill(song, position, playerHaze, onSeek, overlayOpen = { overlayOpen.value }) },
+                                    bestPart = {
+                                        BestPartPill(
+                                            song = song,
+                                            durationMs = durationMs,
+                                            position = position,
+                                            bestParts = songBestParts,
+                                            hazeState = playerHaze,
+                                            onSeek = onSeek,
+                                            onOpenManager = openBestPartsDrawer,
+                                            overlayOpen = { overlayOpen.value },
+                                        )
+                                    },
                                 )
                             }
                         }
@@ -4422,6 +4492,8 @@ fun NowPlayingScreen(
                                         !lyricPicker.overBudget,
                                     onCancel = lyricPicker.cancel,
                                     onShare = lyricPicker.share,
+                                    saveBestPartEnabled = lyricPicker.canSaveBestPart,
+                                    onSaveBestPart = lyricPicker.saveBestPart,
                                     hazeState = queueHaze,
                                     modifier = Modifier.align(Alignment.BottomCenter),
                                 )
@@ -4624,6 +4696,7 @@ fun NowPlayingScreen(
                         transitionWindow = transitionWindow
                             ?.takeIf { !scrub.scrubbing && it.end > it.start }
                             ?.let { it.start..it.end },
+                        bestPartMarkers = songBestParts.scrubberMarkers(durationMs),
                         onScrub = onScrub,
                         onScrubFinished = onScrubFinished,
                     ) {

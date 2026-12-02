@@ -1563,4 +1563,15 @@
     <string name="replay_year_summary_minutes">Minuti ascoltati</string>
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
+    <string name="best_parts">Parti migliori</string>
+    <string name="best_part_auto_row">Parte migliore auto · %1$s</string>
+    <string name="best_part_my_part_default">La mia parte</string>
+    <string name="best_part_my_part_numbered">La mia parte %1$d</string>
+    <string name="best_part_save_current">Salva punto attuale (%1$s)</string>
+    <string name="best_part_add_manual">Aggiungi timestamp personalizzato</string>
+    <string name="best_part_menu_subtitle">Vai alle sezioni suggerite o salvate</string>
+    <string name="best_part_saved_count">%1$d salvate</string>
+    <string name="best_part_none_yet">Nessuna parte ancora salvata</string>
+    <string name="best_part_same_as_auto">Stessa sezione dell\'automatica</string>
+    <string name="best_part_save_at_time">Salva a %1$s</string>
 </resources>

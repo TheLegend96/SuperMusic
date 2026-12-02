@@ -1590,4 +1590,15 @@
     <string name="replay_year_summary_minutes">Menit didengarkan</string>
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
+    <string name="best_parts">Bagian terbaik</string>
+    <string name="best_part_auto_row">Bagian terbaik otomatis · %1$s</string>
+    <string name="best_part_my_part_default">Bagianku</string>
+    <string name="best_part_my_part_numbered">Bagianku %1$d</string>
+    <string name="best_part_save_current">Simpan saat ini (%1$s)</string>
+    <string name="best_part_add_manual">Tambah penanda waktu</string>
+    <string name="best_part_menu_subtitle">Lompat ke bagian yang disarankan atau disimpan</string>
+    <string name="best_part_saved_count">%1$d tersimpan</string>
+    <string name="best_part_none_yet">Belum ada bagian tersimpan</string>
+    <string name="best_part_same_as_auto">Bagian yang sama dengan otomatis</string>
+    <string name="best_part_save_at_time">Simpan di %1$s</string>
 </resources>

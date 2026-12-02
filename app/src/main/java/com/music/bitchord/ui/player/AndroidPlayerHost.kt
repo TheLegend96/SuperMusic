@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.bestpart.AutoBestPart
+import com.music.bitchord.data.bestpart.BestPartLoopRange
+import com.music.bitchord.data.bestpart.UserBestPart
+import com.music.bitchord.data.bestpart.UserBestPartsStore
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.listentogether.ListenTogether
@@ -23,6 +27,7 @@ import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
+import com.music.bitchord.playback.BestPartLoopController
 import com.music.bitchord.playback.MusicOnlyPlayback
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
@@ -129,10 +134,49 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override suspend fun canvasFor(song: Song): CanvasArtwork? = CanvasRepository.canvasFor(song)
 
-    override suspend fun bestPartMs(song: Song): Long? =
-        com.music.bitchord.ui.replay.year.BestParts.startFor(app, song)
-            .takeIf { it.source != com.music.bitchord.ui.replay.year.BestPartStart.Source.FALLBACK }
-            ?.startMs
+    override suspend fun autoBestPart(song: Song): AutoBestPart? =
+        com.music.bitchord.ui.replay.year.BestParts.autoFor(app, song)
+
+    override suspend fun bestPartMs(song: Song): Long? = autoBestPart(song)?.startMs
+
+    override fun observeUserBestParts(song: Song) = UserBestPartsStore.observeSong(song.videoId)
+
+    override val userBestPartSongIds: StateFlow<Set<String>> get() = UserBestPartsStore.songIds
+
+    override val activeBestPartLoop: StateFlow<BestPartLoopRange?> get() = BestPartLoopController.activeLoop
+
+    override suspend fun saveUserBestPart(
+        song: Song,
+        startMs: Long,
+        endMs: Long?,
+        label: String?,
+        durationMs: Long?,
+    ): UserBestPart? = UserBestPartsStore.add(
+        videoId = song.videoId,
+        startMs = startMs,
+        endMs = endMs,
+        label = label,
+        durationMs = durationMs,
+    )
+
+    override suspend fun updateUserBestPart(
+        song: Song,
+        part: UserBestPart,
+        durationMs: Long?,
+    ): UserBestPart? = UserBestPartsStore.update(song.videoId, part, durationMs)?.also { updated ->
+        BestPartLoopController.updateIfActive(song.videoId, updated, durationMs)
+    }
+
+    override suspend fun deleteUserBestPart(song: Song, id: String): Boolean {
+        val removed = UserBestPartsStore.remove(song.videoId, id)
+        if (removed) BestPartLoopController.clearIfDeleted(song.videoId, id)
+        return removed
+    }
+
+    override fun toggleBestPartLoop(song: Song, part: UserBestPart, durationMs: Long?): BestPartLoopRange? =
+        BestPartLoopController.toggle(song.videoId, part, durationMs)
+
+    override fun clearBestPartLoop() = BestPartLoopController.clear()
 
     @Composable
     override fun CanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) = AndroidCanvasVideo(spec, modifier)

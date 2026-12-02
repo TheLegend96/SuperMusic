@@ -1466,4 +1466,15 @@
     <string name="replay_year_summary_minutes">감상한 시간(분)</string>
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
+    <string name="best_parts">베스트 파트</string>
+    <string name="best_part_auto_row">자동 베스트 파트 · %1$s</string>
+    <string name="best_part_my_part_default">내 파트</string>
+    <string name="best_part_my_part_numbered">내 파트 %1$d</string>
+    <string name="best_part_save_current">현재 위치 저장 (%1$s)</string>
+    <string name="best_part_add_manual">타임스탬프 직접 추가</string>
+    <string name="best_part_menu_subtitle">추천 또는 저장한 구간으로 이동</string>
+    <string name="best_part_saved_count">%1$d개 저장됨</string>
+    <string name="best_part_none_yet">아직 저장된 파트가 없습니다</string>
+    <string name="best_part_same_as_auto">자동 추천과 같은 구간</string>
+    <string name="best_part_save_at_time">%1$s에 저장</string>
 </resources>

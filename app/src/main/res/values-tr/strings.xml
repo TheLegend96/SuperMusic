@@ -1576,4 +1576,15 @@
     <string name="replay_year_summary_minutes">Dinlenen dakika</string>
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
+    <string name="best_parts">En iyi bölümler</string>
+    <string name="best_part_auto_row">Otomatik en iyi bölüm · %1$s</string>
+    <string name="best_part_my_part_default">Benim bölümüm</string>
+    <string name="best_part_my_part_numbered">Bölümüm %1$d</string>
+    <string name="best_part_save_current">Mevcut anı kaydet (%1$s)</string>
+    <string name="best_part_add_manual">Özel zaman damgası ekle</string>
+    <string name="best_part_menu_subtitle">Önerilen veya kaydedilen bölümlere atla</string>
+    <string name="best_part_saved_count">%1$d kaydedildi</string>
+    <string name="best_part_none_yet">Henüz kayıtlı bölüm yok</string>
+    <string name="best_part_same_as_auto">Otomatik ile aynı bölüm</string>
+    <string name="best_part_save_at_time">%1$s konumunda kaydet</string>
 </resources>

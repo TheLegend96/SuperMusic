@@ -1590,4 +1590,15 @@
     <string name="replay_year_summary_minutes">收听分钟数</string>
     <string name="replay_year_mute">将故事静音</string>
     <string name="replay_year_unmute">取消故事静音</string>
+    <string name="best_parts">高光片段</string>
+    <string name="best_part_auto_row">智能高光 · %1$s</string>
+    <string name="best_part_my_part_default">我的片段</string>
+    <string name="best_part_my_part_numbered">我的片段 %1$d</string>
+    <string name="best_part_save_current">保存当前位置 (%1$s)</string>
+    <string name="best_part_add_manual">添加自定义时间点</string>
+    <string name="best_part_menu_subtitle">跳转到推荐或已保存的片段</string>
+    <string name="best_part_saved_count">已保存 %1$d 个</string>
+    <string name="best_part_none_yet">尚无已保存片段</string>
+    <string name="best_part_same_as_auto">与自动检测同一片段</string>
+    <string name="best_part_save_at_time">保存于 %1$s</string>
 </resources>

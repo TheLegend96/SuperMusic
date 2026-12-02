@@ -1671,4 +1671,15 @@
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
+    <string name="best_parts">Najlepsze fragmenty</string>
+    <string name="best_part_auto_row">Auto fragment · %1$s</string>
+    <string name="best_part_my_part_default">Mój fragment</string>
+    <string name="best_part_my_part_numbered">Mój fragment %1$d</string>
+    <string name="best_part_save_current">Zapisz bieżący (%1$s)</string>
+    <string name="best_part_add_manual">Dodaj własny znacznik czasu</string>
+    <string name="best_part_menu_subtitle">Przejdź do sugerowanych lub zapisanych sekcji</string>
+    <string name="best_part_saved_count">%1$d zapisanych</string>
+    <string name="best_part_none_yet">Brak zapisanych fragmentów</string>
+    <string name="best_part_same_as_auto">Ta sama sekcja co auto</string>
+    <string name="best_part_save_at_time">Zapisz w %1$s</string>
 </resources>

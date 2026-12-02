@@ -1663,4 +1663,15 @@
     <string name="replay_year_summary_minutes">Минут прослушано</string>
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
+    <string name="best_parts">Лучшие моменты</string>
+    <string name="best_part_auto_row">Автомомент · %1$s</string>
+    <string name="best_part_my_part_default">Мой момент</string>
+    <string name="best_part_my_part_numbered">Мой момент %1$d</string>
+    <string name="best_part_save_current">Сохранить текущий (%1$s)</string>
+    <string name="best_part_add_manual">Добавить метку времени</string>
+    <string name="best_part_menu_subtitle">Перейти к предложенным или сохранённым частям</string>
+    <string name="best_part_saved_count">%1$d сохранено</string>
+    <string name="best_part_none_yet">Пока нет сохранённых моментов</string>
+    <string name="best_part_same_as_auto">Тот же отрезок, что и авто</string>
+    <string name="best_part_save_at_time">Сохранить на %1$s</string>
 </resources>

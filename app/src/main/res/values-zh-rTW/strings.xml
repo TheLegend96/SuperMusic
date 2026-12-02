@@ -1590,4 +1590,15 @@
     <string name="replay_year_summary_minutes">收聽分鐘數</string>
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
+    <string name="best_parts">精華片段</string>
+    <string name="best_part_auto_row">自動精華 · %1$s</string>
+    <string name="best_part_my_part_default">我的片段</string>
+    <string name="best_part_my_part_numbered">我的片段 %1$d</string>
+    <string name="best_part_save_current">儲存目前位置 (%1$s)</string>
+    <string name="best_part_add_manual">新增自訂時間點</string>
+    <string name="best_part_menu_subtitle">跳轉至建議或已儲存的片段</string>
+    <string name="best_part_saved_count">已儲存 %1$d 個</string>
+    <string name="best_part_none_yet">尚無已儲存片段</string>
+    <string name="best_part_same_as_auto">與自動偵測同一片段</string>
+    <string name="best_part_save_at_time">儲存於 %1$s</string>
 </resources>

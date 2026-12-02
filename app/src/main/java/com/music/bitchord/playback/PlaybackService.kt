@@ -979,6 +979,7 @@ class PlaybackService : MediaLibraryService() {
     private var serviceLyrics: List<LyricLine>? = null
     private var lastPublishedSubtitle: String? = null
     private var lyricsTickerJob: Job? = null
+    private var sectionLoopJob: Job? = null
 
     /**
      * Everything the service books against the player it is currently on.
@@ -1071,6 +1072,7 @@ class PlaybackService : MediaLibraryService() {
                 clearDiscordPresence()
                 stopLyricsTicker()
             }
+            syncSectionLoopWatcher()
         }
 
         /**
@@ -1117,6 +1119,8 @@ class PlaybackService : MediaLibraryService() {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 invalidateQueueUndo()
                 lastSeekAt = SystemClock.elapsedRealtime()
+                BestPartLoopController.onSeekDiscontinuity(exoPlayer.currentMediaItem?.mediaId, newPosition.positionMs)
+                syncSectionLoopWatcher()
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
                 // The watch extrapolates its progress ring from the last
@@ -1211,6 +1215,8 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (state == Player.STATE_ENDED) {
                 SleepTimer.cancel()
+                BestPartLoopController.clear()
+                syncSectionLoopWatcher()
                 // The queue ran dry, so no transition will ever close the last
                 // track out. Without this its history entry keeps whatever
                 // watchtime the 30-second sampler happened to have reported and
@@ -1455,6 +1461,10 @@ class PlaybackService : MediaLibraryService() {
         localBitrateCache.clear()
         measuredBitrateCache.clear()
         QualityUpgrade.forgetLastSession()
+        BestPartLoopController.clear()
+        scope.launch {
+            BestPartLoopController.activeLoop.collectLatest { syncSectionLoopWatcher() }
+        }
 
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
@@ -4570,6 +4580,8 @@ class PlaybackService : MediaLibraryService() {
         // ExoPlayer preparing the next item while this one played, so
         // it is pending by now; the ones that aren't are picked up by
         // the sampler in [reportProgress].
+        BestPartLoopController.clearIfSongChanged(mediaItem?.mediaId)
+        syncSectionLoopWatcher()
         cancelStaleUpgradeJob()
         lookForBetterCopy(exoPlayer)
         // Covers crossfades too: a blended advance never reaches
@@ -8682,6 +8694,9 @@ class PlaybackService : MediaLibraryService() {
         publishWidgetState(playing = false)
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
+        sectionLoopJob?.cancel()
+        sectionLoopJob = null
+        BestPartLoopController.clear()
         serviceLyricsJob?.cancel()
         serviceLyricsJob = null
         serviceLyrics = null
@@ -8819,6 +8834,38 @@ class PlaybackService : MediaLibraryService() {
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
         updateLyricSubtitle()
+    }
+
+    private fun syncSectionLoopWatcher() {
+        val loop = BestPartLoopController.activeLoop.value
+        val exoPlayer = player
+        val shouldRun = loop != null &&
+            exoPlayer != null &&
+            exoPlayer.isPlaying &&
+            exoPlayer.currentMediaItem?.mediaId == loop.songId &&
+            !speakers.active
+        if (!shouldRun) {
+            sectionLoopJob?.cancel()
+            sectionLoopJob = null
+            return
+        }
+        if (sectionLoopJob?.isActive == true) return
+        sectionLoopJob = scope.launch(Dispatchers.Main) {
+            while (isActive) {
+                val active = BestPartLoopController.activeLoop.value ?: break
+                val currentPlayer = player ?: break
+                val mediaId = currentPlayer.currentMediaItem?.mediaId
+                val partyLocked = ListenTogether.state.value.let { it.inParty && it.controlsLocked }
+                if (!currentPlayer.isPlaying || mediaId != active.songId || speakers.active || partyLocked) break
+                val pos = crossfade?.loopPositionMs() ?: currentPlayer.currentPosition
+                if (BestPartLoopController.shouldWrap(active, mediaId, pos, partyControlsLocked = false)) {
+                    BestPartLoopController.markInternalWrapSeek(active.startMs)
+                    currentPlayer.seekTo(active.startMs)
+                }
+                delay(180L)
+            }
+            sectionLoopJob = null
+        }
     }
 
     private fun updateLyricSubtitle() {

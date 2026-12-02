@@ -346,8 +346,8 @@
     <string name="eq_preset_small_speakers">Small speakers</string>
     <string name="eq_preset_late_night">Late night</string>
     <string name="eq_preset_custom">Custom</string>
-    <string name="show_best_part">Best Part button</string>
-    <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
+    <string name="show_best_part">Best Part controls</string>
+    <string name="show_best_part_subtitle">Jump to suggested or saved best parts on the artwork and mark new moments anytime</string>
     <string name="show_nerd_stats">Show stats for nerds</string>
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
     <string name="show_listen_together_button">Show Listen Together button</string>
@@ -1498,4 +1498,15 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+    <string name="best_parts">Best parts</string>
+    <string name="best_part_auto_row">Auto best part · %1$s</string>
+    <string name="best_part_my_part_default">My part</string>
+    <string name="best_part_my_part_numbered">My part %1$d</string>
+    <string name="best_part_save_current">Save current (%1$s)</string>
+    <string name="best_part_add_manual">Add custom timestamp</string>
+    <string name="best_part_menu_subtitle">Jump to suggested or saved sections</string>
+    <string name="best_part_saved_count">%1$d saved</string>
+    <string name="best_part_none_yet">No saved parts yet</string>
+    <string name="best_part_same_as_auto">Same section as auto</string>
+    <string name="best_part_save_at_time">Save at %1$s</string>
 </resources>

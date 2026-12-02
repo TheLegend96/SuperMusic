@@ -1596,4 +1596,15 @@
     <string name="replay_year_summary_minutes">จำนวนนาทีที่ฟัง</string>
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
+    <string name="best_parts">ท่อนที่ดีที่สุด</string>
+    <string name="best_part_auto_row">ท่อนแนะนำอัตโนมัติ · %1$s</string>
+    <string name="best_part_my_part_default">ท่อนของฉัน</string>
+    <string name="best_part_my_part_numbered">ท่อนของฉัน %1$d</string>
+    <string name="best_part_save_current">บันทึกตำแหน่งปัจจุบัน (%1$s)</string>
+    <string name="best_part_add_manual">เพิ่มเวลาที่ต้องการเอง</string>
+    <string name="best_part_menu_subtitle">ข้ามไปยังท่อนที่แนะนำหรือที่บันทึกไว้</string>
+    <string name="best_part_saved_count">บันทึกแล้ว %1$d</string>
+    <string name="best_part_none_yet">ยังไม่มีท่อนที่บันทึกไว้</string>
+    <string name="best_part_same_as_auto">ท่อนเดียวกับอัตโนมัติ</string>
+    <string name="best_part_save_at_time">บันทึกที่ %1$s</string>
 </resources>

@@ -1596,4 +1596,15 @@
     <string name="replay_year_summary_minutes">Minutos escuchados</string>
     <string name="replay_year_mute">Silenciar la historia</string>
     <string name="replay_year_unmute">Activar el sonido de la historia</string>
+    <string name="best_parts">Mejores partes</string>
+    <string name="best_part_auto_row">Mejor parte auto · %1$s</string>
+    <string name="best_part_my_part_default">Mi parte</string>
+    <string name="best_part_my_part_numbered">Mi parte %1$d</string>
+    <string name="best_part_save_current">Guardar actual (%1$s)</string>
+    <string name="best_part_add_manual">Añadir marca de tiempo</string>
+    <string name="best_part_menu_subtitle">Ir a secciones sugeridas o guardadas</string>
+    <string name="best_part_saved_count">%1$d guardadas</string>
+    <string name="best_part_none_yet">Aún no hay partes guardadas</string>
+    <string name="best_part_same_as_auto">Misma sección que auto</string>
+    <string name="best_part_save_at_time">Guardar en %1$s</string>
 </resources>

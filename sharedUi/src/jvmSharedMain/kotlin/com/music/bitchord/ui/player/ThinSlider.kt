@@ -22,7 +22,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -36,9 +38,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -49,6 +53,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
+
+/** A track marker along [ThinSlider] for app-detected or user-saved best parts. */
+@Immutable
+data class ScrubberMarker(
+    val startFraction: Float,
+    val endFraction: Float? = null,
+    val isUser: Boolean,
+    val activeLoop: Boolean = false,
+)
 
 /**
  * Apple Music's scrubber: a hairline capsule with no thumb knob, which
@@ -99,6 +112,9 @@ fun ThinSlider(
     inactiveColor: Color = Color.White.copy(alpha = 0.26f),
     /** Halfway between the two track colours: visible against unplayed, invisible under played. */
     markerColor: Color = Color.White.copy(alpha = 0.5f),
+    /** Best-part ticks and user section ranges rendered along the scrubber track. */
+    markers: List<ScrubberMarker> = emptyList(),
+    userMarkerColor: Color = MaterialTheme.colorScheme.primary,
     /**
      * Colour-dodges the bar into what is behind it, as the player's glyphs
      * are — see [vibrantChrome]. The colours are then the dodge's ink.
@@ -257,6 +273,67 @@ fun ThinSlider(
                     ),
                     cornerRadius = radius,
                 )
+            }
+            // Auto-detected Best Part ticks live inside the bar so they blend quietly with the track.
+            for (marker in markers) {
+                if (!marker.isUser) {
+                    val tickW = 2.dp.toPx()
+                    val x = (size.width * marker.startFraction.coerceIn(0f, 1f) - tickW / 2f)
+                        .coerceIn(0f, (size.width - tickW).coerceAtLeast(0f))
+                    drawRoundRect(
+                        color = markerColor.copy(alpha = 0.85f),
+                        topLeft = Offset(x, 0f),
+                        size = Size(tickW, size.height),
+                        cornerRadius = CornerRadius(tickW / 2f),
+                    )
+                }
+            }
+        }
+        val userMarkers = remember(markers) { markers.filter { it.isUser } }
+        if (userMarkers.isNotEmpty()) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(activeHeight + 8.dp),
+            ) {
+                val trackHeight = height.toPx()
+                val trackTop = (size.height - trackHeight) / 2f
+                val trackBottom = trackTop + trackHeight
+                val ringColor = Color.Black.copy(alpha = 0.62f)
+                val accent = userMarkerColor
+                for (marker in userMarkers) {
+                    val startX = (size.width * marker.startFraction.coerceIn(0f, 1f))
+                    val endFraction = marker.endFraction?.coerceIn(marker.startFraction, 1f)
+                    if (endFraction != null && endFraction > marker.startFraction) {
+                        val endX = size.width * endFraction
+                        val lineY = trackBottom - 1.5.dp.toPx()
+                        drawLine(
+                            color = ringColor,
+                            start = Offset(startX, lineY),
+                            end = Offset(endX, lineY),
+                            strokeWidth = if (marker.activeLoop) 3.5.dp.toPx() else 2.75.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                        drawLine(
+                            color = accent.copy(alpha = if (marker.activeLoop) 1f else 0.85f),
+                            start = Offset(startX, lineY),
+                            end = Offset(endX, lineY),
+                            strokeWidth = if (marker.activeLoop) 2.25.dp.toPx() else 1.5.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                        val capR = 2.dp.toPx()
+                        drawCircle(color = ringColor, radius = capR + 0.75.dp.toPx(), center = Offset(endX, trackTop))
+                        drawCircle(color = accent, radius = capR, center = Offset(endX, trackTop))
+                    }
+                    // Seated on the upper crest of the bar so overlapping Auto & User marks stay visually distinct.
+                    val dotRadius = if (marker.activeLoop) 3.75.dp.toPx() else 3.dp.toPx()
+                    val pipCenter = Offset(startX, trackTop)
+                    drawCircle(color = ringColor, radius = dotRadius + 1.25.dp.toPx(), center = pipCenter)
+                    drawCircle(color = accent, radius = dotRadius, center = pipCenter)
+                    if (marker.activeLoop) {
+                        drawCircle(color = Color.White, radius = 1.25.dp.toPx(), center = pipCenter)
+                    }
+                }
             }
         }
         // Composed only while switching or mixing. The infinite animation therefore costs no

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Icon
@@ -34,9 +35,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.music.bitchord.data.bestpart.BestPartMath
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.sharedui.resources.Res
+import com.music.bitchord.sharedui.resources.best_part_mark_description
 import com.music.bitchord.sharedui.resources.cancel
 import com.music.bitchord.sharedui.resources.lyrics_share_pick_limit
 import com.music.bitchord.sharedui.resources.share
@@ -148,6 +151,10 @@ internal class LyricsPicker(
     val cancel: () -> Unit,
     /** Hands the chosen lines over as a card request. */
     val share: () -> Unit,
+    /** True when the selected lines carry synced timestamps that can mark a Best Part section. */
+    val canSaveBestPart: Boolean,
+    /** Saves the selected synced lines as a user Best Part section and closes picking mode. */
+    val saveBestPart: () -> Unit,
     /** Header share button: enter picking with nothing preselected. */
     val beginPicking: () -> Unit,
 )
@@ -171,6 +178,8 @@ internal fun rememberLyricsPicker(
     haptics: Haptics,
     /** Where the finished card goes; never called on a platform that has none. */
     onCard: (LyricsShareRequest) -> Unit,
+    /** Saves a synced stanza window (startMs, endMs?, defaultLabel) as a Best Part. */
+    onSaveBestPartSection: ((startMs: Long, endMs: Long?, label: String?) -> Unit)? = null,
 ): LyricsPicker {
     // Said once, when a line is refused, and gone by the time the finger moves
     // on — the way every other refusal in this player is worded.
@@ -290,6 +299,31 @@ internal fun rememberLyricsPicker(
         }
         cancel()
     }
+    val canSaveBestPart = onSaveBestPartSection != null &&
+        picks.isNotEmpty() &&
+        !overBudget &&
+        lines.orEmpty().any { it.timeMs > 0L }
+    val saveBestPart: () -> Unit = {
+        val source = lines.orEmpty()
+        val chosen = picks.sorted()
+        val synced = source.any { it.timeMs > 0L }
+        if (synced && chosen.isNotEmpty()) {
+            val firstIdx = chosen.first()
+            val lastIdx = chosen.last()
+            val startLine = source.getOrNull(firstIdx)
+            val startMs = startLine?.timeMs?.coerceAtLeast(0L)
+            val nextStamp = source.getOrNull(lastIdx + 1)?.timeMs?.takeIf { startMs != null && it > startMs }
+            val fallbackEnd = singWindow(source, lastIdx, null)?.second
+            val rawEnd = (nextStamp ?: fallbackEnd)?.takeIf { startMs != null && it >= startMs + BestPartMath.MIN_SECTION_SPAN_MS }
+            val suggestedLabel = chosen.firstNotNullOfOrNull { idx ->
+                source.getOrNull(idx)?.text?.let(BestPartMath::normalizeLabel)
+            }
+            if (startMs != null) {
+                onSaveBestPartSection?.invoke(startMs, rawEnd, suggestedLabel)
+            }
+        }
+        cancel()
+    }
 
     return LyricsPicker(
         picking = picking,
@@ -299,6 +333,8 @@ internal fun rememberLyricsPicker(
         toggle = toggle,
         cancel = cancel,
         share = share,
+        canSaveBestPart = canSaveBestPart,
+        saveBestPart = saveBestPart,
         beginPicking = beginPicking,
     )
 }
@@ -324,6 +360,8 @@ internal fun LyricsPickBar(
     shareEnabled: Boolean,
     onCancel: () -> Unit,
     onShare: () -> Unit,
+    saveBestPartEnabled: Boolean = false,
+    onSaveBestPart: (() -> Unit)? = null,
     /** What the bar frosts over: the queue's source, which holds the backdrop and the lyrics. */
     hazeState: HazeState? = null,
     modifier: Modifier = Modifier,
@@ -335,7 +373,8 @@ internal fun LyricsPickBar(
             .fillMaxWidth()
             .playerBarSurface(RoundedCornerShape(18.dp), hazeState)
             .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         PickAction(
             label = stringResource(Res.string.cancel),
@@ -348,6 +387,17 @@ internal fun LyricsPickBar(
                 onCancel()
             },
         )
+        if (onSaveBestPart != null) {
+            PickIconAction(
+                icon = Icons.Rounded.BookmarkAdd,
+                contentDescription = stringResource(Res.string.best_part_mark_description),
+                enabled = saveBestPartEnabled,
+                onClick = {
+                    haptics.play(Haptic.Select)
+                    onSaveBestPart()
+                },
+            )
+        }
         PickAction(
             label = stringResource(Res.string.share),
             icon = Icons.Rounded.IosShare,
@@ -358,6 +408,33 @@ internal fun LyricsPickBar(
                 haptics.play(Haptic.Select)
                 onShare()
             },
+        )
+    }
+}
+
+@Composable
+private fun PickIconAction(
+    icon: ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val background = Color.White.copy(alpha = if (enabled) 0.14f else 0.05f)
+    val foreground = Color.White.copy(alpha = if (enabled) 0.92f else 0.35f)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(background)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = foreground,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

@@ -1619,4 +1619,15 @@
     <string name="replay_year_summary_minutes">Gehörte Minuten</string>
     <string name="replay_year_mute">Story stummschalten</string>
     <string name="replay_year_unmute">Story-Ton einschalten</string>
+    <string name="best_parts">Beste Stellen</string>
+    <string name="best_part_auto_row">Auto-Highlight · %1$s</string>
+    <string name="best_part_my_part_default">Meine Stelle</string>
+    <string name="best_part_my_part_numbered">Meine Stelle %1$d</string>
+    <string name="best_part_save_current">Aktuelle speichern (%1$s)</string>
+    <string name="best_part_add_manual">Eigene Zeitmarke hinzufügen</string>
+    <string name="best_part_menu_subtitle">Zu vorgeschlagenen oder gespeicherten Stellen springen</string>
+    <string name="best_part_saved_count">%1$d gespeichert</string>
+    <string name="best_part_none_yet">Noch keine Stellen gespeichert</string>
+    <string name="best_part_same_as_auto">Gleicher Abschnitt wie Auto</string>
+    <string name="best_part_save_at_time">Bei %1$s speichern</string>
 </resources>

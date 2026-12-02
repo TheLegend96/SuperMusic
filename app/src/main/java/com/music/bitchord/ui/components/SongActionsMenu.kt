@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,11 +54,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.music.bitchord.data.bestpart.AutoBestPart
+import com.music.bitchord.data.bestpart.BestPartMath
+import com.music.bitchord.data.bestpart.UserBestPart
+import com.music.bitchord.data.bestpart.UserBestPartsStore
+import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.ui.player.ThinSlider
+import com.music.bitchord.ui.replay.year.BestParts
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -187,9 +198,18 @@ fun SongActionsMenu(
     resolvingLinks: Boolean = false,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
+    /** Non-null when [song] is actively loaded in the player, returning live position in ms. */
+    currentPlaybackPositionMs: (() -> Long)? = null,
+    currentPlaybackDurationMs: Long? = null,
+    /** Seeks (if playing) or starts [song] directly at a chosen best-part timestamp. */
+    onPlayFromTimestamp: ((Long) -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
+    var pickingBestParts by remember(song.videoId) { mutableStateOf(false) }
+    val userBestParts by remember(song.videoId) {
+        UserBestPartsStore.observeSong(song.videoId)
+    }.collectAsStateWithLifecycle(initialValue = UserBestPartsStore.forSong(song.videoId))
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
@@ -317,6 +337,16 @@ fun SongActionsMenu(
         // ride in this group rather than one of their own because for a
         // device file they can all be absent, and a group may not be empty.
         if (startsGroup()) IosMenuSeparator()
+        if (onPlayFromTimestamp != null || currentPlaybackPositionMs != null) {
+            ActionRow(
+                icon = Icons.Rounded.Bookmarks,
+                label = stringResource(R.string.best_parts),
+                value = if (userBestParts.isNotEmpty()) {
+                    stringResource(R.string.best_part_saved_count, userBestParts.size)
+                } else null,
+                accent = palette.accent,
+            ) { pickingBestParts = true }
+        }
         ActionRow(
             icon = SfIcons.Radio,
             label = stringResource(R.string.start_radio),
@@ -426,12 +456,19 @@ fun SongActionsMenu(
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
         Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // The player's menu has the sleep timer, and swaps its rows for
-            // the picker in place.
-            if (pickingSleepTimer) {
-                SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
-            } else {
-                rows()
+            // The player's menu swaps rows in place for sub-pages (sleep timer, best parts).
+            when {
+                pickingSleepTimer -> SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+                pickingBestParts -> BestPartsMenuPage(
+                    song = song,
+                    palette = palette,
+                    userParts = userBestParts,
+                    currentPositionMs = currentPlaybackPositionMs,
+                    knownDurationMs = currentPlaybackDurationMs ?: song.durationText.durationMillis().takeIf { it > 0L },
+                    onPlayFromTimestamp = onPlayFromTimestamp ?: {},
+                    onBack = { pickingBestParts = false },
+                )
+                else -> rows()
             }
         }
     }
@@ -864,6 +901,166 @@ private fun sleepTimerCountdown(): String? {
     return remaining?.let {
         val seconds = it / 1000
         "%d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
+    }
+}
+
+@Composable
+private fun BestPartsMenuPage(
+    song: Song,
+    palette: ArtworkPalette,
+    userParts: List<UserBestPart>,
+    currentPositionMs: (() -> Long)?,
+    knownDurationMs: Long?,
+    onPlayFromTimestamp: (Long) -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val auto by produceState<AutoBestPart?>(BestParts.knownAuto(song.videoId), song.videoId) {
+        value = BestParts.autoFor(context, song)
+    }
+    val validDuration = knownDurationMs?.takeIf { it > 0L }
+    var draftMs by remember(song.videoId, validDuration) {
+        mutableLongStateOf(
+            currentPositionMs?.invoke()?.takeIf { it >= 0L }
+                ?: ((validDuration ?: 0L) / 3L),
+        )
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        SleepTimerHeader(
+            title = stringResource(R.string.best_parts),
+            subtitle = stringResource(R.string.best_part_menu_subtitle),
+            onBack = onBack,
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+
+        currentPositionMs?.let { readPos ->
+            val capturedNow = readPos().coerceAtLeast(0L)
+            ActionRow(
+                icon = Icons.Rounded.BookmarkAdd,
+                label = stringResource(R.string.best_part_save_current, BestPartMath.formatTimestampMs(capturedNow)),
+                tint = palette.accent,
+                accent = palette.accent,
+            ) {
+                val exactPos = readPos().coerceAtLeast(0L)
+                scope.launch {
+                    UserBestPartsStore.add(
+                        videoId = song.videoId,
+                        startMs = exactPos,
+                        durationMs = validDuration,
+                    )
+                }
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+        }
+
+        auto?.let { suggestion ->
+            ActionRow(
+                icon = SfIcons.MusicNote,
+                label = stringResource(R.string.best_part_auto_row, BestPartMath.formatTimestampMs(suggestion.startMs)),
+                value = BestPartMath.formatTimestampMs(suggestion.startMs),
+                accent = palette.accent,
+            ) { onPlayFromTimestamp(suggestion.startMs) }
+        }
+
+        if (userParts.isNotEmpty()) {
+            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+            userParts.forEachIndexed { index, part ->
+                val title = part.label ?: if (userParts.size == 1) {
+                    stringResource(R.string.best_part_my_part_default)
+                } else {
+                    stringResource(R.string.best_part_my_part_numbered, index + 1)
+                }
+                val range = part.formatRange()
+                val nearAuto = BestPartMath.isNearAuto(part.startMs, auto?.startMs)
+                IosMenuRow(
+                    label = title,
+                    icon = Icons.Rounded.Bookmark,
+                    description = if (nearAuto) "$range · ${stringResource(R.string.best_part_same_as_auto)}" else range,
+                    iconTint = palette.accent,
+                    onClick = { onPlayFromTimestamp(part.startMs) },
+                    trailing = {
+                        IconButton(
+                            onClick = {
+                                scope.launch { UserBestPartsStore.remove(song.videoId, part.id) }
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = SfIcons.Trash,
+                                contentDescription = stringResource(R.string.delete),
+                                tint = palette.onBackgroundVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    },
+                )
+            }
+        } else if (auto == null) {
+            IosMenuRow(
+                label = stringResource(R.string.best_part_none_yet),
+                icon = Icons.Rounded.Bookmarks,
+                onClick = null,
+                enabled = false,
+            )
+        }
+
+        if (validDuration != null) {
+            HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+            val maxSeek = (validDuration - BestPartMath.SEEK_END_GUARD_MS).coerceAtLeast(0L)
+            val foreground = MaterialTheme.colorScheme.onBackground
+            val stepMs = 5_000L
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(
+                    text = stringResource(R.string.best_part_add_manual),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.onBackgroundVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StepButton(
+                        label = "−",
+                        contentDescription = stringResource(R.string.less),
+                        enabled = draftMs > 0L,
+                    ) { draftMs = BestPartMath.nudgeMs(draftMs, -stepMs, validDuration) }
+                    ThinSlider(
+                        value = if (maxSeek > 0L) (draftMs.toFloat() / maxSeek).coerceIn(0f, 1f) else 0f,
+                        onValueChange = { frac ->
+                            draftMs = (frac * maxSeek).toLong().coerceIn(0L, maxSeek)
+                        },
+                        idleHeight = 6.dp,
+                        activeHeight = 10.dp,
+                        activeColor = foreground.copy(alpha = 0.92f),
+                        inactiveColor = foreground.copy(alpha = 0.26f),
+                        modifier = Modifier.weight(1f),
+                    )
+                    StepButton(
+                        label = "+",
+                        contentDescription = stringResource(R.string.more),
+                        enabled = draftMs < maxSeek,
+                    ) { draftMs = BestPartMath.nudgeMs(draftMs, stepMs, validDuration) }
+                }
+            }
+            ActionRow(
+                icon = Icons.Rounded.BookmarkAdd,
+                label = stringResource(R.string.best_part_save_at_time, BestPartMath.formatTimestampMs(draftMs)),
+                accent = palette.accent,
+            ) {
+                val target = draftMs
+                scope.launch {
+                    UserBestPartsStore.add(
+                        videoId = song.videoId,
+                        startMs = target,
+                        durationMs = validDuration,
+                    )
+                }
+            }
+        }
     }
 }
 
