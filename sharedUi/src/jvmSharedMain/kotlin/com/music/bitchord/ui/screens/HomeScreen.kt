@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +90,7 @@ import com.music.bitchord.ui.components.thumbnailBorder
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.MeshPalette
+import com.music.bitchord.ui.theme.VibePlasmaHeaderWash
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
@@ -172,6 +174,24 @@ fun HomeScreen(
         state = pullState,
         modifier = modifier,
     ) {
+        Box(Modifier.fillMaxSize()) {
+            if (title != null) {
+                VibePlasmaHeaderWash(
+                    surfaceBackground = MaterialTheme.colorScheme.background,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(240.dp)
+                        .graphicsLayer {
+                            val fade = if (listState.firstVisibleItemIndex > 0) {
+                                0f
+                            } else {
+                                (1f - listState.firstVisibleItemScrollOffset / 340f).coerceIn(0f, 1f)
+                            }
+                            alpha = fade
+                            translationY = -listState.firstVisibleItemScrollOffset * 0.35f
+                        },
+                )
+            }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -239,6 +259,7 @@ fun HomeScreen(
                     if (loadingMore) feedMoreSkeleton()
                 }
             }
+        }
         }
     }
 
@@ -467,40 +488,38 @@ private fun HomeTitle(
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
-        // The wordmark, and the year story's button right after it when there
-        // is a year to tell. Sized off the wordmark so the two keep their
-        // proportion under the system font scale.
+        // The transparent Vibe emblem beside the wordmark set in the user's Header Font,
+        // and the year story's pill when available.
         Row(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
+            Image(
+                painter = painterResource(Res.drawable.vibe_logo),
+                contentDescription = "Vibe",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(logoHeight),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "Vibe",
+                style = style,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
                 ReplayYearButton(replayYear, height = logoHeight * 0.68f)
             }
         }
-        // "Listen now" is hidden for now; the wordmark above stays.
-        // Text(
-        //     text = title,
-        //     style = style,
-        //     color = MaterialTheme.colorScheme.onBackground,
-        // )
     }
 }
 
-/** The wordmark's height against the heading's font size. */
-private const val LOGO_TO_FONT = 0.9f
+/** The wordmark height multiplier against the heading's font size. */
+private const val LOGO_TO_FONT = 1.05f
 
-/** ic_logo's viewport, 730 x 484. */
-private const val LOGO_ASPECT = 730f / 484f
+/** Square ratio for the monochrome rock-on emblem. */
+private const val LOGO_ASPECT = 1f
 
 /**
  * Shared by the home feed, Explore and Library so headings line up across tabs.

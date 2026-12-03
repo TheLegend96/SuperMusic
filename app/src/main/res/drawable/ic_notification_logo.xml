@@ -1,23 +1,16 @@
-<!--
-  Status-bar / notification variant of the BitChord mark (assets/LogoTransparent.svg).
-
-  Notification small icons are drawn as a silhouette: the system throws away
-  every colour and keeps only the alpha channel, so the fill has to be opaque
-  white. The source art is 730x484 and off-centre, so the group scales its real
-  bounds down to the 22x22 content box Android expects inside a 24x24 canvas.
--->
+<!-- Vibe notification silhouette -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <group
-      android:scaleX="0.029647"
-      android:scaleY="0.029647"
-      android:translateX="1.2013"
-      android:translateY="4.564">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M6.73729,316.937C20.201,294.159 49.6986,286.649 72.4033,300.174H72.4277C237.603,398.282 510.121,407.302 667.823,359.439C693.147,351.759 719.927,366.055 727.602,391.378C735.276,416.715 720.992,443.477 695.649,451.176C514.618,506.132 213.674,495.514 23.5058,382.622C0.678772,369.103 -6.78757,339.685 6.73729,316.937ZM77.8135,154.865C89.38,136.046 113.982,130.11 132.77,141.676C270.528,226.369 480.519,250.891 643.46,201.43C664.592,195.047 686.911,206.957 693.324,228.052C699.689,249.184 687.774,271.46 666.679,277.886C480.555,334.36 249.169,307.004 90.9707,209.79C72.1827,198.224 66.247,173.628 77.8135,154.865ZM140.542,15.3012C149.722,0.246392 169.428,-4.52761 184.482,4.71335C304.811,78.2128 456.29,94.8593 634.684,54.101C651.874,50.1843 669.01,60.9551 672.927,78.1518C676.862,95.3486 666.134,112.484 648.9,116.401C453.677,161.021 286.219,141.799 151.129,59.2417C136.074,50.0006 131.301,30.3561 140.542,15.3012Z"/>
-  </group>
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group
+        android:translateX="3.84"
+        android:translateY="3.84"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36,10h7v1h-7zM36,11h8v1h-8zM36,12h9v1h-9zM21,13h1v1h-1zM34,13h3v1h-3zM39,13h6v1h-6zM17,14h6v1h-6zM34,14h4v1h-4zM44,14h2v1h-2zM16,15h8v1h-8zM34,15h5v1h-5zM43,15h4v1h-4zM16,16h9v1h-9zM34,16h2v1h-2zM37,16h2v1h-2zM40,16h7v1h-7zM14,17h3v1h-3zM19,17h4v1h-4zM24,17h2v1h-2zM34,17h2v1h-2zM40,17h8v1h-8zM14,18h4v1h-4zM25,18h2v1h-2zM34,18h2v1h-2zM40,18h8v1h-8zM14,19h5v1h-5zM22,19h6v1h-6zM34,19h2v1h-2zM40,19h8v1h-8zM14,20h5v1h-5zM20,20h8v1h-8zM35,20h2v1h-2zM40,20h8v1h-8zM14,21h3v1h-3zM20,21h8v1h-8zM35,21h2v1h-2zM40,21h8v1h-8zM14,22h2v1h-2zM20,22h8v1h-8zM33,22h5v1h-5zM41,22h7v1h-7zM14,23h3v1h-3zM20,23h6v1h-6zM27,23h9v1h-9zM41,23h7v1h-7zM15,24h2v1h-2zM20,24h6v1h-6zM28,24h9v1h-9zM41,24h7v1h-7zM15,25h2v1h-2zM21,25h5v1h-5zM28,25h10v1h-10zM41,25h8v1h-8zM15,26h2v1h-2zM21,26h5v1h-5zM28,26h7v1h-7zM41,26h8v1h-8zM15,27h3v1h-3zM21,27h5v1h-5zM41,27h8v1h-8zM15,28h3v1h-3zM21,28h5v1h-5zM35,28h4v1h-4zM41,28h8v1h-8zM15,29h3v1h-3zM21,29h5v1h-5zM28,29h5v1h-5zM35,29h4v1h-4zM41,29h8v1h-8zM15,30h3v1h-3zM21,30h5v1h-5zM28,30h5v1h-5zM35,30h5v1h-5zM41,30h8v1h-8zM15,31h4v1h-4zM21,31h5v1h-5zM28,31h5v1h-5zM35,31h5v1h-5zM42,31h7v1h-7zM15,32h4v1h-4zM21,32h6v1h-6zM28,32h5v1h-5zM35,32h5v1h-5zM42,32h7v1h-7zM16,33h3v1h-3zM21,33h6v1h-6zM29,33h4v1h-4zM35,33h5v1h-5zM42,33h8v1h-8zM15,34h4v1h-4zM22,34h5v1h-5zM29,34h4v1h-4zM35,34h5v1h-5zM42,34h8v1h-8zM13,35h6v1h-6zM22,35h5v1h-5zM29,35h2v1h-2zM35,35h5v1h-5zM42,35h8v1h-8zM13,36h6v1h-6zM22,36h3v1h-3zM35,36h4v1h-4zM40,36h10v1h-10zM13,37h5v1h-5zM29,37h7v1h-7zM40,37h10v1h-10zM13,38h6v1h-6zM22,38h14v1h-14zM38,38h12v1h-12zM13,39h6v1h-6zM20,39h16v1h-16zM38,39h12v1h-12zM13,40h4v1h-4zM20,40h16v1h-16zM38,40h12v1h-12zM14,41h3v1h-3zM20,41h15v1h-15zM36,41h15v1h-15zM14,42h3v1h-3zM20,42h10v1h-10zM36,42h14v1h-14zM14,43h4v1h-4zM20,43h10v1h-10zM33,43h15v1h-15zM15,44h3v1h-3zM20,44h28v1h-28zM16,45h2v1h-2zM20,45h28v1h-28zM17,46h2v1h-2zM21,46h27v1h-27zM17,47h2v1h-2zM23,47h24v1h-24zM17,48h4v1h-4zM23,48h23v1h-23zM18,49h3v1h-3zM23,49h23v1h-23zM19,50h2v1h-2zM23,50h21v1h-21zM20,51h2v1h-2zM26,51h18v1h-18zM21,52h3v1h-3zM26,52h17v1h-17zM22,53h16v1h-16zM24,54h8v1h-8z" />
+    </group>
 </vector>

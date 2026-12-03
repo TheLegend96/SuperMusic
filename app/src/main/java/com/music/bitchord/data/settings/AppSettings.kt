@@ -133,11 +133,49 @@ enum class ThemeMode(val label: String) {
 }
 
 /**
- * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
- * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
- * app shipped with before that, every weight its own and spaced tight.
+ * Body & UI typeface options. [DEFAULT] keeps the balanced SF Pro Display scale;
+ * [LEGACY] restores the heavier tight cut; [GEIST], [SATOSHI], and [ANEK_LATIN]
+ * apply modern geometric fonts; [SYSTEM_*] and [DEVICE] resolve from Android.
  */
-enum class AppFont { DEFAULT, LEGACY }
+enum class AppFont {
+    DEFAULT,
+    LEGACY,
+    GEIST,
+    SATOSHI,
+    ANEK_LATIN,
+    SYSTEM_DEFAULT,
+    SYSTEM_SERIF,
+    SYSTEM_MONO,
+    DEVICE,
+}
+
+/** Independent display typeface override for titles and section headers. */
+enum class HeaderFont {
+    MATCH_BODY,
+    ANEK_LATIN,
+    ANEK_LATIN_WIDE,
+    GEIST,
+    SATOSHI,
+    SF_PRO,
+    SYSTEM_DEFAULT,
+    SYSTEM_SERIF,
+    SYSTEM_MONO,
+    DEVICE,
+}
+
+/** Global letter-spacing feel across the typography scale (extra sp offset scaled per size). */
+enum class FontTrackingMode(val spDeltaAt16sp: Float) {
+    TIGHT(-0.35f),
+    BALANCED(0f),
+    AIRY(0.45f),
+}
+
+/** Weight bias applied to display/headline/title styles (`-100`, `0`, `+100` OpenType steps). */
+enum class HeaderWeightMode(val weightDelta: Int) {
+    LIGHT(-100),
+    BALANCED(0),
+    PUNCHY(100),
+}
 
 /**
  * Which of the equaliser's two tabs is driving the sound.
@@ -446,6 +484,14 @@ object AppSettings {
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val appCustomFontPath = MutableStateFlow<String?>(null)
+    val appCustomFontName = MutableStateFlow<String?>(null)
+    val headerFont = MutableStateFlow(HeaderFont.MATCH_BODY)
+    val headerCustomFontPath = MutableStateFlow<String?>(null)
+    val headerCustomFontName = MutableStateFlow<String?>(null)
+    val fontScale = MutableStateFlow(1.0f)
+    val fontTrackingMode = MutableStateFlow(FontTrackingMode.BALANCED)
+    val headerWeightMode = MutableStateFlow(HeaderWeightMode.BALANCED)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1102,6 +1148,20 @@ object AppSettings {
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
         }.getOrDefault(AppFont.DEFAULT)
+        appCustomFontPath.value = prefs.getString(KEY_APP_CUSTOM_FONT_PATH, null)
+        appCustomFontName.value = prefs.getString(KEY_APP_CUSTOM_FONT_NAME, null)
+        headerFont.value = runCatching {
+            HeaderFont.valueOf(prefs.getString(KEY_HEADER_FONT, null) ?: HeaderFont.MATCH_BODY.name)
+        }.getOrDefault(HeaderFont.MATCH_BODY)
+        headerCustomFontPath.value = prefs.getString(KEY_HEADER_CUSTOM_FONT_PATH, null)
+        headerCustomFontName.value = prefs.getString(KEY_HEADER_CUSTOM_FONT_NAME, null)
+        fontScale.value = prefs.getFloat(KEY_FONT_SCALE, 1.0f).coerceIn(0.85f, 1.15f)
+        fontTrackingMode.value = runCatching {
+            FontTrackingMode.valueOf(prefs.getString(KEY_FONT_TRACKING_MODE, null) ?: FontTrackingMode.BALANCED.name)
+        }.getOrDefault(FontTrackingMode.BALANCED)
+        headerWeightMode.value = runCatching {
+            HeaderWeightMode.valueOf(prefs.getString(KEY_HEADER_WEIGHT_MODE, null) ?: HeaderWeightMode.BALANCED.name)
+        }.getOrDefault(HeaderWeightMode.BALANCED)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
@@ -1549,6 +1609,72 @@ object AppSettings {
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    }
+
+    fun setAppCustomDeviceFont(path: String, displayName: String) {
+        appCustomFontPath.value = path
+        appCustomFontName.value = displayName
+        appFont.value = AppFont.DEVICE
+        prefs.edit()
+            .putString(KEY_APP_FONT, AppFont.DEVICE.name)
+            .putString(KEY_APP_CUSTOM_FONT_PATH, path)
+            .putString(KEY_APP_CUSTOM_FONT_NAME, displayName)
+            .apply()
+    }
+
+    fun setHeaderFont(value: HeaderFont) {
+        headerFont.value = value
+        prefs.edit().putString(KEY_HEADER_FONT, value.name).apply()
+    }
+
+    fun setHeaderCustomDeviceFont(path: String, displayName: String) {
+        headerCustomFontPath.value = path
+        headerCustomFontName.value = displayName
+        headerFont.value = HeaderFont.DEVICE
+        prefs.edit()
+            .putString(KEY_HEADER_FONT, HeaderFont.DEVICE.name)
+            .putString(KEY_HEADER_CUSTOM_FONT_PATH, path)
+            .putString(KEY_HEADER_CUSTOM_FONT_NAME, displayName)
+            .apply()
+    }
+
+    fun setFontScale(value: Float) {
+        val clamped = ((value.coerceIn(0.85f, 1.15f)) * 20f).let { kotlin.math.round(it) / 20f }
+        fontScale.value = clamped
+        prefs.edit().putFloat(KEY_FONT_SCALE, clamped).apply()
+    }
+
+    fun setFontTrackingMode(value: FontTrackingMode) {
+        fontTrackingMode.value = value
+        prefs.edit().putString(KEY_FONT_TRACKING_MODE, value.name).apply()
+    }
+
+    fun setHeaderWeightMode(value: HeaderWeightMode) {
+        headerWeightMode.value = value
+        prefs.edit().putString(KEY_HEADER_WEIGHT_MODE, value.name).apply()
+    }
+
+    fun resetTypographyDefaults() {
+        appFont.value = AppFont.DEFAULT
+        appCustomFontPath.value = null
+        appCustomFontName.value = null
+        headerFont.value = HeaderFont.MATCH_BODY
+        headerCustomFontPath.value = null
+        headerCustomFontName.value = null
+        fontScale.value = 1.0f
+        fontTrackingMode.value = FontTrackingMode.BALANCED
+        headerWeightMode.value = HeaderWeightMode.BALANCED
+        prefs.edit()
+            .putString(KEY_APP_FONT, AppFont.DEFAULT.name)
+            .remove(KEY_APP_CUSTOM_FONT_PATH)
+            .remove(KEY_APP_CUSTOM_FONT_NAME)
+            .putString(KEY_HEADER_FONT, HeaderFont.MATCH_BODY.name)
+            .remove(KEY_HEADER_CUSTOM_FONT_PATH)
+            .remove(KEY_HEADER_CUSTOM_FONT_NAME)
+            .putFloat(KEY_FONT_SCALE, 1.0f)
+            .putString(KEY_FONT_TRACKING_MODE, FontTrackingMode.BALANCED.name)
+            .putString(KEY_HEADER_WEIGHT_MODE, HeaderWeightMode.BALANCED.name)
+            .apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -2442,6 +2568,14 @@ object AppSettings {
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
+    private const val KEY_APP_CUSTOM_FONT_PATH = "app_custom_font_path"
+    private const val KEY_APP_CUSTOM_FONT_NAME = "app_custom_font_name"
+    private const val KEY_HEADER_FONT = "header_font"
+    private const val KEY_HEADER_CUSTOM_FONT_PATH = "header_custom_font_path"
+    private const val KEY_HEADER_CUSTOM_FONT_NAME = "header_custom_font_name"
+    private const val KEY_FONT_SCALE = "font_scale"
+    private const val KEY_FONT_TRACKING_MODE = "font_tracking_mode"
+    private const val KEY_HEADER_WEIGHT_MODE = "header_weight_mode"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"

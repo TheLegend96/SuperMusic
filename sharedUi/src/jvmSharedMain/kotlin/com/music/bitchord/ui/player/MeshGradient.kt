@@ -288,13 +288,12 @@ private const val BLOB_ALPHA = 0.85f
 const val MESH_CYCLE_MILLIS = 3_600
 
 /**
- * BitChord's own colours, for the surfaces that have no artwork to take them
- * from: the welcome pages and the sign-in card on Home. Starts on Apple
- * Music's red and wanders off from there.
+ * Signature Vibe colour washes for welcome screens and Home's sign-in banner.
+ * Opens on obsidian violet/plasma magenta before cycling through warm moods.
  */
 val WelcomeMeshPalettes: List<MeshPalette> = listOf(
-    // Red, violet, ember.
-    MeshPalette(listOf(Color(0xFFFA2D48), Color(0xFF7B2FF7), Color(0xFFFF7A45), Color(0xFF2E1A8A))),
+    // Vibe obsidian plasma wave: electric violet & magenta.
+    MeshPalette(listOf(Color(0xFF8B5CF6), Color(0xFFD946EF), Color(0xFF4C1D95), Color(0xFF140B29))),
     // Sunset.
     MeshPalette(listOf(Color(0xFFFF4E8A), Color(0xFFFF9A3C), Color(0xFFE0245E), Color(0xFF6A1B9A))),
     // Ocean.

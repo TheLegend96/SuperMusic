@@ -1,10 +1,11 @@
 # Maintainers
 
-This document lists the maintainers responsible for BitChord.
+This document tracks maintenance for **Vibe (`SuperMusic`)** alongside contributors from its upstream GPLv3 base, [BitChord](https://github.com/kushagrasinghx/BitChord).
 
-| Maintainer | GitHub | Responsibilities |
+| Maintainer | GitHub | Scope |
 |---|---|---|
-| Kushagra Singh | [@kushagrasinghx](https://github.com/kushagrasinghx) | Project creator, core architecture, release management, and PR reviews |
+| Fork Maintainer | [@TheLegend96](https://github.com/TheLegend96) | Vibe (`SuperMusic`) customization, releases, UI/typography & repository maintenance |
+| Upstream Creator | [@kushagrasinghx](https://github.com/kushagrasinghx) | Upstream BitChord creator, core player architecture & DSP engine |
 
 ## Responsibilities
 

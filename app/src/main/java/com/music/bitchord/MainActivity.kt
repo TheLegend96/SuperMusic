@@ -160,8 +160,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.scrobbling.LastFM
+import com.music.bitchord.data.settings.AppFont
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.BitPerfectMode
+import com.music.bitchord.data.settings.FontTrackingMode
+import com.music.bitchord.data.settings.HeaderFont
+import com.music.bitchord.data.settings.HeaderWeightMode
 import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
@@ -440,6 +444,12 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
+            val appCustomFontPath by AppSettings.appCustomFontPath.collectAsStateWithLifecycle()
+            val headerFont by AppSettings.headerFont.collectAsStateWithLifecycle()
+            val headerCustomFontPath by AppSettings.headerCustomFontPath.collectAsStateWithLifecycle()
+            val fontScale by AppSettings.fontScale.collectAsStateWithLifecycle()
+            val fontTrackingMode by AppSettings.fontTrackingMode.collectAsStateWithLifecycle()
+            val headerWeightMode by AppSettings.headerWeightMode.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
@@ -453,7 +463,16 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            BitChordTheme(darkTheme = darkTheme, font = appFont) {
+            BitChordTheme(
+                darkTheme = darkTheme,
+                font = appFont,
+                customFontPath = appCustomFontPath,
+                headerFont = headerFont,
+                customHeaderFontPath = headerCustomFontPath,
+                fontScale = fontScale,
+                trackingMode = fontTrackingMode,
+                headerWeightMode = headerWeightMode,
+            ) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not

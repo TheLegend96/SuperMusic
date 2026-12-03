@@ -70,6 +70,7 @@ import com.music.bitchord.data.bestpart.AutoBestPart
 import com.music.bitchord.data.bestpart.BestPartLoopRange
 import com.music.bitchord.data.bestpart.BestPartMath
 import com.music.bitchord.data.bestpart.UserBestPart
+import com.music.bitchord.ui.theme.VibeTokens
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.alpha
 import kotlinx.coroutines.delay
@@ -636,7 +637,7 @@ internal fun BestPartPill(
     ) {
         val shape = CircleShape
         val chrome = LocalPlayerChrome.current
-        val accent = MaterialTheme.colorScheme.primary
+        val accent = VibeTokens.NeonViolet
         val savedNow = justSaved
         val showAutoChip = autoAt != null && autoAhead && !autoHeard
         val canOpenManager = auto != null || userParts.isNotEmpty()

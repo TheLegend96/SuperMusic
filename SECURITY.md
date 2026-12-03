@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-BitChord ships often, so only the latest release gets security fixes. If you're on an older build, update from the [Releases](https://github.com/kushagrasinghx/BitChord/releases) page before reporting.
+Vibe ships release builds from [`TheLegend96/SuperMusic`](https://github.com/TheLegend96/SuperMusic/releases); only the latest release receives fixes. Check [Releases](https://github.com/TheLegend96/SuperMusic/releases) before reporting.
 
 | Version | Supported |
 |---|---|
@@ -14,7 +14,7 @@ BitChord ships often, so only the latest release gets security fixes. If you're 
 
 **Please don't open a public issue, discussion or pull request for a security problem.**
 
-Report it privately through GitHub: go to the repository's **Security** tab and click **Report a vulnerability**. Only the maintainers can see the report.
+Report it privately through GitHub: go to the repository's **Security** tab and click **Report a vulnerability**. Only maintainers can see the report.
 
 Please include:
 
@@ -23,21 +23,20 @@ Please include:
 - steps to reproduce, or a proof of concept
 - anything you know about a fix
 
-BitChord is maintained by volunteers. We aim to acknowledge a report within 7 days and to tell you whether we accept it within 14. Accepted issues are fixed in the next release where possible, and we'll agree a disclosure date with you. We credit reporters in the release notes unless you'd rather stay anonymous.
+Accepted issues are addressed as quickly as possible in an upcoming release.
 
 ## Scope
 
 In scope:
 
-- The BitChord apps in this repository: Android (phone, TV, Wear OS), the web app and the browser extension
+- The Vibe apps in this repository: Android (phone, TV, Wear OS), the web app and the browser extension
 - The Listen Together server in `backend/`
-- How BitChord stores and sends account data: Discord, Google and Drive sign-ins, SMB credentials, backups and party codes
-- The build and release pipeline in `.github/workflows`
+- How Vibe stores and sends account data: Discord, Google and Drive sign-ins, SMB credentials, backups and party codes
 - Official release artifacts published on this repository's Releases page
 
 Out of scope:
 
-- Vulnerabilities in third-party services BitChord talks to (YouTube, Deezer, Discord, Google and others). Report those to the service.
+- Vulnerabilities in third-party services Vibe talks to (YouTube, Deezer, Discord, Google and others). Report those to the service.
 - Builds from forks, mirrors or app stores this project doesn't publish
 - Attacks that need a rooted or jailbroken device, or physical access to an unlocked one
 - Self-hosted copies of the Listen Together server that were changed or misconfigured

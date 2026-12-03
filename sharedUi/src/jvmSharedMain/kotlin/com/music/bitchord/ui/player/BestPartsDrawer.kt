@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.bestpart.AutoBestPart
 import com.music.bitchord.data.bestpart.AutoBestPartSource
+import com.music.bitchord.ui.theme.VibeTokens
 import com.music.bitchord.data.bestpart.BestPartLoopRange
 import com.music.bitchord.data.bestpart.BestPartMath
 import com.music.bitchord.data.bestpart.UserBestPart
@@ -98,8 +99,8 @@ internal fun BestPartsDrawer(
 ) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    val accent = MaterialTheme.colorScheme.primary
-    val onAccent = MaterialTheme.colorScheme.onPrimary
+    val accent = VibeTokens.NeonViolet
+    val onAccent = VibeTokens.OnNeonViolet
 
     // Sample second-granularity display without recomposing on every millisecond frame.
     val liveSecondsMs by remember(position) {

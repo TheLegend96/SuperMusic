@@ -57,7 +57,8 @@ object DownloadStore {
     private const val TAG = "BitChord"
 
     /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "Super.music"
+    const val FOLDER = "Vibe"
+    internal const val LEGACY_FOLDER = "Super.music"
 
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
