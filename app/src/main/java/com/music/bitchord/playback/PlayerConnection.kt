@@ -25,6 +25,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
+import com.music.bitchord.data.bestpart.SavedBestPartEntry
+import com.music.bitchord.data.bestpart.UserBestPart
 import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.NOTIFICATION_ART_PX
 import com.music.bitchord.data.model.PlaybackSourceType
@@ -624,6 +626,57 @@ val MediaItem.queueTier: QueueTier
 val MediaItem.queueEntryId: String?
     get() = mediaMetadata.extras?.getString(EXTRA_QUEUE_ENTRY_ID) ?: mediaItemEntryIds[this]
 
+/** Keys on a MediaItem queued from Library's Best Parts section so Next/Back align to saved hooks. */
+const val EXTRA_BEST_PART_ID = "bitchord.bestPartId"
+const val EXTRA_BEST_PART_START_MS = "bitchord.bestPartStartMs"
+const val EXTRA_BEST_PART_END_MS = "bitchord.bestPartEndMs"
+const val EXTRA_BEST_PART_LABEL = "bitchord.bestPartLabel"
+
+val MediaItem.bestPartId: String?
+    get() = mediaMetadata.extras?.getString(EXTRA_BEST_PART_ID)
+
+val MediaItem.bestPartStartMs: Long?
+    get() = mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_BEST_PART_START_MS) }
+        ?.getLong(EXTRA_BEST_PART_START_MS)
+        ?.takeIf { it >= 0L }
+
+val MediaItem.bestPartEndMs: Long?
+    get() = mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_BEST_PART_END_MS) }
+        ?.getLong(EXTRA_BEST_PART_END_MS)
+        ?.takeIf { it > 0L }
+
+val MediaItem.bestPartLabel: String?
+    get() = mediaMetadata.extras?.getString(EXTRA_BEST_PART_LABEL)
+
+fun MediaItem.withBestPart(part: UserBestPart): MediaItem {
+    val updatedExtras = Bundle(mediaMetadata.extras ?: Bundle()).apply {
+        putString(EXTRA_BEST_PART_ID, part.id)
+        putLong(EXTRA_BEST_PART_START_MS, part.startMs.coerceAtLeast(0L))
+        putLong(EXTRA_BEST_PART_END_MS, part.endMs ?: -1L)
+        if (!part.label.isNullOrBlank()) {
+            putString(EXTRA_BEST_PART_LABEL, part.label)
+        } else {
+            remove(EXTRA_BEST_PART_LABEL)
+        }
+    }
+    return buildUpon()
+        .setMediaMetadata(mediaMetadata.buildUpon().setExtras(updatedExtras).build())
+        .build()
+}
+
+fun MediaItem.copyBestPartFrom(source: MediaItem): MediaItem {
+    val startMs = source.bestPartStartMs ?: return this
+    val partId = source.bestPartId ?: return this
+    return withBestPart(
+        UserBestPart(
+            id = partId,
+            startMs = startMs,
+            endMs = source.bestPartEndMs,
+            label = source.bestPartLabel,
+        ),
+    )
+}
+
 /** Public metadata keys for queue categorization and immutable queue entry identity. */
 const val EXTRA_QUEUE_TIER = "bitchord.queueTier"
 const val EXTRA_QUEUE_ENTRY_ID = "bitchord.queueEntryId"
@@ -1008,6 +1061,54 @@ suspend fun MediaController.playSongs(
     startPositionMs: Long = 0L,
 ) {
     if (songs.isEmpty()) return
+    BestPartSegmentController.clear()
+    playQueueEntries(
+        entries = songs.map { it to null },
+        startIndex = startIndex,
+        startPositionMs = startPositionMs,
+    )
+}
+
+/**
+ * Replaces the queue with Library Best Parts entries in [entries], starting
+ * [startIndex] at its saved [UserBestPart.startMs] and keeping every other entry's
+ * saved timestamp attached so Next / Back step cleanly across hooks.
+ */
+suspend fun MediaController.playBestParts(
+    entries: List<SavedBestPartEntry>,
+    startIndex: Int,
+    source: QueueSource? = null,
+) {
+    if (entries.isEmpty()) return
+    val clamped = startIndex.coerceIn(entries.indices)
+    BestPartLoopController.clear()
+    BestPartSegmentController.clear()
+    val stampedEntries = entries.map { entry ->
+        val song = if (source != null) {
+            entry.song.copy(
+                queueTier = QueueTier.CONTEXT,
+                playbackSource = source.title,
+                playbackSourceType = source.type,
+                playbackSourceId = source.id,
+            )
+        } else {
+            entry.song.copy(queueTier = QueueTier.CONTEXT)
+        }
+        song to entry.part
+    }
+    playQueueEntries(
+        entries = stampedEntries,
+        startIndex = clamped,
+        startPositionMs = entries[clamped].part.startMs.coerceAtLeast(0L),
+    )
+}
+
+private suspend fun MediaController.playQueueEntries(
+    entries: List<Pair<Song, UserBestPart?>>,
+    startIndex: Int,
+    startPositionMs: Long,
+) {
+    if (entries.isEmpty()) return
     sendCustomCommand(
         SessionCommand(ACTION_CLEAR_BOUNDED_CONTEXT, Bundle.EMPTY),
         Bundle.EMPTY,
@@ -1017,27 +1118,41 @@ suspend fun MediaController.playSongs(
     // leads, so it ends up at the top instead of at [startIndex].
     val shuffled = QueueShuffle.enabled.value
     val items = withContext(Dispatchers.Default) {
-        val songsWithIds = songs.map { song ->
-            if (song.queueEntryId == null) song.copy(queueEntryId = java.util.UUID.randomUUID().toString()) else song
+        val withIds = entries.map { (song, part) ->
+            val unique = song.copy(queueEntryId = java.util.UUID.randomUUID().toString())
+            unique to part
         }
-        val contextEntries = songsWithIds.filter { it.queueTier == QueueTier.CONTEXT }
-        val canonicalIndexMap = contextEntries.mapIndexed { idx, s -> s.queueEntryId!! to idx }.toMap()
+        val contextEntries = withIds.filter { it.first.queueTier == QueueTier.CONTEXT }
+        val canonicalIndexMap = contextEntries.mapIndexed { idx, pair -> pair.first.queueEntryId!! to idx }.toMap()
 
-        val queue = if (shuffled) {
-            QueueShuffle.startingOrder(songsWithIds, startIndex.coerceIn(songsWithIds.indices))
+        val orderedSongs = if (shuffled) {
+            QueueShuffle.startingOrder(withIds.map { it.first }, startIndex.coerceIn(withIds.indices))
         } else {
-            songsWithIds
+            withIds.map { it.first }
         }
-        val mediaItems = queue.map { song ->
-            val item = song.toMediaItem()
+        val partByEntryId = withIds.associate { (s, p) -> s.queueEntryId!! to p }
+
+        fun buildItem(song: Song, canonicalIdx: Int?): MediaItem {
+            val base = song.toMediaItem().let { item ->
+                val part = partByEntryId[song.queueEntryId]
+                if (part != null) item.withBestPart(part) else item
+            }
+            return if (canonicalIdx != null) {
+                QueueShuffle.withQueueMetadata(base, newCanonicalIndex = canonicalIdx)
+            } else {
+                base
+            }
+        }
+
+        val mediaItems = orderedSongs.map { song ->
             val cIndex = if (song.queueTier == QueueTier.CONTEXT) {
                 canonicalIndexMap[song.queueEntryId]
             } else null
-            if (cIndex != null) QueueShuffle.withQueueMetadata(item, newCanonicalIndex = cIndex) else item
+            buildItem(song, cIndex)
         }
 
-        val canonicalMediaItems = contextEntries.mapIndexed { idx, s ->
-            QueueShuffle.withQueueMetadata(s.toMediaItem(), newCanonicalIndex = idx)
+        val canonicalMediaItems = contextEntries.mapIndexed { idx, (s, _) ->
+            buildItem(s, idx)
         }
         QueueShuffle.setCanonicalContext(canonicalMediaItems)
 
@@ -1054,3 +1169,44 @@ suspend fun MediaController.playSongs(
  */
 internal fun queueStartIndex(requestedIndex: Int, itemCount: Int, shuffled: Boolean): Int =
     if (shuffled) 0 else requestedIndex.coerceIn(0, itemCount - 1)
+
+internal enum class AnchoredPreviousAction {
+    DEFAULT_PLAYER,
+    RESTART_ANCHOR,
+    SEEK_TO_PREVIOUS_ITEM,
+}
+
+/**
+ * Decides what Back / Previous should do when the active track carries a saved
+ * Best Part start offset ([anchorStartMs]). Within ExoPlayer's restart window
+ * from that hook (or before it), Back moves cleanly to the previous queue item;
+ * further past the hook (or on the first item), Back rewinds to [anchorStartMs]
+ * instead of jumping to `0:00`.
+ */
+internal fun resolveAnchoredPreviousAction(
+    currentPositionMs: Long,
+    anchorStartMs: Long?,
+    maxSeekToPreviousPositionMs: Long,
+    hasPreviousItem: Boolean,
+): AnchoredPreviousAction {
+    if (anchorStartMs == null) return AnchoredPreviousAction.DEFAULT_PLAYER
+    val threshold = maxSeekToPreviousPositionMs.coerceAtLeast(0L)
+    return if (hasPreviousItem && currentPositionMs <= anchorStartMs + threshold) {
+        AnchoredPreviousAction.SEEK_TO_PREVIOUS_ITEM
+    } else {
+        AnchoredPreviousAction.RESTART_ANCHOR
+    }
+}
+
+/**
+ * Default start position when jumping to [targetBestPartStartMs] with a
+ * zero-position queue seek (`0L`). Explicit non-zero seeks are preserved.
+ */
+internal fun resolveAnchoredSeekPositionMs(
+    targetBestPartStartMs: Long?,
+    requestedPositionMs: Long,
+): Long = if (requestedPositionMs == 0L && targetBestPartStartMs != null) {
+    targetBestPartStartMs.coerceAtLeast(0L)
+} else {
+    requestedPositionMs
+}

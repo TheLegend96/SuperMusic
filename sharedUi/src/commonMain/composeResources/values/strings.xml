@@ -297,7 +297,9 @@
     <string name="best_part_my_part">My part</string>
     <string name="best_part_my_part_numbered">My part %1$d</string>
     <string name="best_part_save_here">Mark here</string>
+    <string name="best_part_save_new">Save new</string>
     <string name="best_part_save_at">Save new at %1$s</string>
+    <string name="best_parts_shelf_subtitle">Saved verses &amp; hooks</string>
     <string name="best_part_saved_at">Saved %1$s</string>
     <string name="best_part_edit">Edit</string>
     <string name="best_part_manage_description">Manage best parts</string>

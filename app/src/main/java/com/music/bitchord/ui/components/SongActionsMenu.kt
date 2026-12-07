@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.music.bitchord.data.bestpart.ActiveBestPartSegment
 import com.music.bitchord.data.bestpart.AutoBestPart
 import com.music.bitchord.data.bestpart.BestPartMath
 import com.music.bitchord.data.bestpart.UserBestPart
@@ -203,6 +204,9 @@ fun SongActionsMenu(
     currentPlaybackDurationMs: Long? = null,
     /** Seeks (if playing) or starts [song] directly at a chosen best-part timestamp. */
     onPlayFromTimestamp: ((Long) -> Unit)? = null,
+    /** Present while playing a segmented Best Part from Library → Best parts. */
+    activeBestPartSegment: ActiveBestPartSegment? = null,
+    onToggleBestPartFullSong: (() -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -230,6 +234,28 @@ fun SongActionsMenu(
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
         val canRate = isOffline || signedIn
         val shareAction = onShare?.takeIf { !isOffline }
+
+        val activeSegmentForSong = activeBestPartSegment?.takeIf {
+            it.songId == song.videoId &&
+                (song.queueEntryId == null || song.queueEntryId == it.queueEntryId) &&
+                it.hasSegmentBounds
+        }
+        if (activeSegmentForSong != null && onToggleBestPartFullSong != null) {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = if (activeSegmentForSong.playFullSong) Icons.Rounded.Bookmarks else SfIcons.MusicNote,
+                label = stringResource(
+                    if (activeSegmentForSong.playFullSong) {
+                        R.string.best_part_play_segment_only
+                    } else {
+                        R.string.best_part_play_full_song
+                    },
+                ),
+                value = BestPartMath.formatRangeMs(activeSegmentForSong.startMs, activeSegmentForSong.endMs),
+                accent = palette.accent,
+                onClick = onToggleBestPartFullSong,
+            )
+        }
 
         // Leads with the actions it is opened for most, as tiles: the rating
         // — kept up after a tap, so the new state shows in place — and Share.
@@ -1057,6 +1083,7 @@ private fun BestPartsMenuPage(
                         videoId = song.videoId,
                         startMs = target,
                         durationMs = validDuration,
+                        songMeta = com.music.bitchord.data.bestpart.StoredBestPartSong.fromSong(song),
                     )
                 }
             }

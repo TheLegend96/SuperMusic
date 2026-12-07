@@ -241,4 +241,6 @@
     <string name="best_part_remove">削除</string>
     <string name="best_part_done">完了</string>
     <string name="best_part_save_from_lyrics">区間を保存</string>
+    <string name="best_part_save_new">新規保存</string>
+    <string name="best_parts_shelf_subtitle">保存したバースとフック</string>
 </resources>

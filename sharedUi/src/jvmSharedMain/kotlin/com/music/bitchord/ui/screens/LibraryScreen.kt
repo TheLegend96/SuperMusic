@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.bestpart.BestPartMath
+import com.music.bitchord.data.bestpart.SavedBestPartEntry
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.LibraryPage
 import com.music.bitchord.data.model.ShelfItem
@@ -112,6 +114,16 @@ fun LibraryScreen(
      */
     links: List<LibraryLink>,
     /**
+     * Saved highlights across songs for the Best Parts shelf above Playlists.
+     */
+    bestPartItems: List<SavedBestPartEntry> = emptyList(),
+    activeBestPartSongId: String? = null,
+    activeBestPartId: String? = null,
+    isPlaying: Boolean = false,
+    onBestPartItemClick: (Int) -> Unit = {},
+    onBestPartItemLongPress: (SavedBestPartEntry) -> Unit = {},
+    onShowAllBestParts: () -> Unit = {},
+    /**
      * The "On device" shelf under that list: the releases kept on this device
      * whole. Left off the page entirely while there are none.
      */
@@ -154,6 +166,19 @@ fun LibraryScreen(
                         onItemClick = onShelfItemClick,
                         onItemLongPress = onShelfItemLongPress,
                         onShowAll = { onShowAll(onDeviceShelf) },
+                    )
+                }
+            }
+            if (bestPartItems.isNotEmpty()) {
+                item(key = "shelf:best_parts") {
+                    LibraryBestPartsShelf(
+                        entries = bestPartItems,
+                        activeSongId = activeBestPartSongId,
+                        activeBestPartId = activeBestPartId,
+                        isPlaying = isPlaying,
+                        onItemClick = onBestPartItemClick,
+                        onItemLongPress = onBestPartItemLongPress,
+                        onShowAll = onShowAllBestParts,
                     )
                 }
             }
@@ -345,6 +370,66 @@ private fun PlaylistShelf(
         leadingCard = if (!hasPlaylists) creationCards else null,
         trailingCard = if (hasPlaylists) creationCards else null,
     )
+}
+
+@Composable
+private fun LibraryBestPartsShelf(
+    entries: List<SavedBestPartEntry>,
+    activeSongId: String?,
+    activeBestPartId: String?,
+    isPlaying: Boolean,
+    onItemClick: (Int) -> Unit,
+    onItemLongPress: (SavedBestPartEntry) -> Unit,
+    onShowAll: () -> Unit,
+) {
+    val visibleEntries = remember(entries) { entries.take(LIBRARY_ROW_MAX_ITEMS) }
+    val defaultPartLabel = stringResource(Res.string.best_part_my_part)
+    val numberedPartFormat = stringResource(Res.string.best_part_my_part_numbered)
+    Column(Modifier.padding(bottom = 26.dp)) {
+        SectionHeader(
+            title = stringResource(Res.string.best_parts),
+            subtitle = stringResource(Res.string.best_parts_shelf_subtitle),
+            onShowAll = onShowAll,
+        )
+        ShelfRow(
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+            flingBehavior = ScrollableDefaults.flingBehavior(),
+        ) {
+            items(
+                count = visibleEntries.size,
+                key = { index ->
+                    val entry = visibleEntries[index]
+                    "best_part:${entry.song.videoId}:${entry.part.id}"
+                },
+            ) { index ->
+                val entry = visibleEntries[index]
+                val label = entry.displayLabel(defaultPartLabel) { number ->
+                    numberedPartFormat.replace("%1\$d", number.toString())
+                }
+                val timeRange = BestPartMath.formatRangeMs(entry.part.startMs, entry.part.endMs)
+                val shelfItem = ShelfItem(
+                    title = entry.song.title,
+                    subtitle = "$label · $timeRange",
+                    thumbnailUrl = entry.song.thumbnailUrl,
+                    videoId = entry.song.videoId,
+                    browseId = null,
+                )
+                val isCurrent = if (activeBestPartId != null) {
+                    entry.part.id == activeBestPartId
+                } else {
+                    entry.song.videoId == activeSongId && entry.partNumberInSong == 1
+                }
+                ShelfCard(
+                    item = shelfItem,
+                    onClick = { onItemClick(index) },
+                    onLongPress = { onItemLongPress(entry) },
+                    isCurrent = isCurrent,
+                    isPlaying = isPlaying,
+                )
+            }
+        }
+    }
 }
 
 /** A Library shelf's preview row never swipes past this many cards. */

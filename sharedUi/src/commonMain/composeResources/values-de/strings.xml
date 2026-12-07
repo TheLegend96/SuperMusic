@@ -241,4 +241,6 @@
     <string name="best_part_remove">Entfernen</string>
     <string name="best_part_done">Fertig</string>
     <string name="best_part_save_from_lyrics">Abschnitt speichern</string>
+    <string name="best_part_save_new">Neu speichern</string>
+    <string name="best_parts_shelf_subtitle">Gespeicherte Strophen &amp; Hooks</string>
 </resources>

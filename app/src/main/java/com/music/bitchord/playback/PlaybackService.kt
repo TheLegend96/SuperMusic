@@ -107,6 +107,9 @@ import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.innertube.InnertubeParser
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.bestpart.BestPartMath
+import com.music.bitchord.data.bestpart.SegmentAdvanceAction
+import com.music.bitchord.data.bestpart.UserBestPartsStore
 import com.music.bitchord.data.lyrics.EmbeddedLyrics
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsRepository
@@ -1120,6 +1123,7 @@ class PlaybackService : MediaLibraryService() {
                 invalidateQueueUndo()
                 lastSeekAt = SystemClock.elapsedRealtime()
                 BestPartLoopController.onSeekDiscontinuity(exoPlayer.currentMediaItem?.mediaId, newPosition.positionMs)
+                BestPartSegmentController.onSeekDiscontinuity(exoPlayer.currentMediaItem?.mediaId, newPosition.positionMs)
                 syncSectionLoopWatcher()
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
@@ -1157,6 +1161,18 @@ class PlaybackService : MediaLibraryService() {
             // A queue inverse loads the receiver explicitly with the saved clock/play state.
             // Do not let the ordinary transition path race it with a zero-position load.
             if (!isQueueUndoRestoring(exoPlayer)) speakers.onLocalTransition(mediaItem, reason)
+
+            val transitioningIndex = exoPlayer.currentMediaItemIndex
+            val explicitSeek = explicitQueueSeekTarget?.takeIf { it.first == transitioningIndex }
+            explicitQueueSeekTarget = null
+            if (!isQueueUndoRestoring(exoPlayer) &&
+                reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+            ) {
+                val anchorMs = explicitSeek?.second ?: mediaItem?.bestPartStartMs
+                if (anchorMs != null && anchorMs > 0L && kotlin.math.abs(exoPlayer.currentPosition - anchorMs) > 750L) {
+                    exoPlayer.seekTo(anchorMs)
+                }
+            }
 
             // No crossfade case to allow for here any more. A blended advance
             // never reaches this callback — the incoming track starts as the
@@ -1462,8 +1478,12 @@ class PlaybackService : MediaLibraryService() {
         measuredBitrateCache.clear()
         QualityUpgrade.forgetLastSession()
         BestPartLoopController.clear()
+        BestPartSegmentController.clear()
         scope.launch {
             BestPartLoopController.activeLoop.collectLatest { syncSectionLoopWatcher() }
+        }
+        scope.launch {
+            BestPartSegmentController.activeSegment.collectLatest { syncSectionLoopWatcher() }
         }
 
         setMediaNotificationProvider(
@@ -2067,6 +2087,7 @@ class PlaybackService : MediaLibraryService() {
         lockedTransport = { playing -> partySync?.onLockedTransport(playing) == true },
         cast = speakers,
         onShuffleRequest = ::toggleShuffleFromSession,
+        onExplicitQueueSeek = { index, pos -> explicitQueueSeekTarget = index to pos },
     ) { lastPublishedSubtitle }
 
     /**
@@ -2468,6 +2489,7 @@ class PlaybackService : MediaLibraryService() {
         val currentIndex = activePlayer.currentMediaItemIndex
         if (currentIndex !in 0 until activePlayer.mediaItemCount) return
         val currentItem = activePlayer.currentMediaItem ?: return
+        val targetMediaItem = targetMediaItem.copyBestPartFrom(currentItem)
         // Listen Together plays the one track every member has, and a version
         // swap is a purely local choice about which cut of it to hear — see
         // [ListenTogether]'s own note on why Automix stays off in a party for
@@ -2937,7 +2959,8 @@ class PlaybackService : MediaLibraryService() {
         val position = activePlayer.currentPosition
         val wasPlaying = activePlayer.isPlaying
         swappingMediaId = song.videoId
-        activePlayer.replaceMediaItem(index, song.toDirectYouTubeMediaItem())
+        val existingItem = activePlayer.getMediaItemAt(index)
+        activePlayer.replaceMediaItem(index, song.toDirectYouTubeMediaItem().copyBestPartFrom(existingItem))
         activePlayer.seekTo(index, position)
         if (wasPlaying) activePlayer.play()
         refreshCustomLayouts()
@@ -2973,7 +2996,8 @@ class PlaybackService : MediaLibraryService() {
             isVideoOrigin = if (targetIsVideo) false else song.isVideoOrigin,
         )
 
-        activePlayer.replaceMediaItem(index, targetSong.toMediaItem())
+        val existingItem = activePlayer.getMediaItemAt(index)
+        activePlayer.replaceMediaItem(index, targetSong.toMediaItem().copyBestPartFrom(existingItem))
         activePlayer.seekTo(index, position)
         if (wasPlaying) activePlayer.play()
         refreshCustomLayouts()
@@ -4526,6 +4550,11 @@ class PlaybackService : MediaLibraryService() {
         // never counted.
         ListeningRecorder.onStopped()
         val newSong = mediaItem?.toSong()
+        if (newSong != null && UserBestPartsStore.hasSavedParts(newSong.videoId)) {
+            scope.launch(Dispatchers.IO) {
+                UserBestPartsStore.ensureMetadata(newSong)
+            }
+        }
         val durationMs = exoPlayer.duration.takeIf { it > 0 }
         if (exoPlayer.isPlaying) {
             scrobbleManager?.onSongStart(newSong, durationMs)
@@ -4581,6 +4610,7 @@ class PlaybackService : MediaLibraryService() {
         // it is pending by now; the ones that aren't are picked up by
         // the sampler in [reportProgress].
         BestPartLoopController.clearIfSongChanged(mediaItem?.mediaId)
+        BestPartSegmentController.syncFromMediaItem(mediaItem)
         syncSectionLoopWatcher()
         cancelStaleUpgradeJob()
         lookForBetterCopy(exoPlayer)
@@ -5037,7 +5067,7 @@ class PlaybackService : MediaLibraryService() {
         val mediaId = item.mediaId
 
         Downloads.forgetMissing(mediaId)
-        val restreamed = item.toSong().copy(localUri = null, localPath = null).toMediaItem()
+        val restreamed = item.toSong().copy(localUri = null, localPath = null).toMediaItem().copyBestPartFrom(item)
         if (restreamed.localConfiguration?.uri == uri) {
             TrackLog.w(
                 "BitChord",
@@ -5263,6 +5293,14 @@ class PlaybackService : MediaLibraryService() {
      * queue actually moving on. Cleared by the transition it describes.
      */
     private var swappingMediaId: String? = null
+
+    /**
+     * Explicit non-zero seek target requested through [SessionPlayer.seekTo]
+     * when switching to another queue index (e.g. "Play from X:XX"), so
+     * [Player.Listener.onMediaItemTransition] does not override it with a Best
+     * Part start anchor.
+     */
+    private var explicitQueueSeekTarget: Pair<Int, Long>? = null
 
     /**
      * When the audio was last cut for a quality swap, so the analytics listener
@@ -7266,7 +7304,7 @@ class PlaybackService : MediaLibraryService() {
         TrackLog.d("BitChord", "music-only: playing '${audio.title}' (${audio.videoId})", about = video.videoId)
         YtMusicRepository.rememberVideoVersion(audio.videoId, video)
         val replacement = QueueShuffle.withQueueMetadata(
-            audio.asMusicOnlyOf(video).toMediaItem(),
+            audio.asMusicOnlyOf(video).toMediaItem().copyBestPartFrom(item),
             newCanonicalIndex = item.canonicalIndex,
             newContextCycleId = item.contextCycleId,
         )
@@ -8838,13 +8876,21 @@ class PlaybackService : MediaLibraryService() {
 
     private fun syncSectionLoopWatcher() {
         val loop = BestPartLoopController.activeLoop.value
+        val segment = BestPartSegmentController.activeSegment.value
         val exoPlayer = player
-        val shouldRun = loop != null &&
+        val shouldWatchLoop = loop != null &&
             exoPlayer != null &&
             exoPlayer.isPlaying &&
             exoPlayer.currentMediaItem?.mediaId == loop.songId &&
             !speakers.active
-        if (!shouldRun) {
+        val shouldWatchSegment = segment != null &&
+            segment.hasSegmentBounds &&
+            !segment.playFullSong &&
+            exoPlayer != null &&
+            exoPlayer.isPlaying &&
+            exoPlayer.currentMediaItem?.mediaId == segment.songId &&
+            !speakers.active
+        if (!shouldWatchLoop && !shouldWatchSegment) {
             sectionLoopJob?.cancel()
             sectionLoopJob = null
             return
@@ -8852,17 +8898,59 @@ class PlaybackService : MediaLibraryService() {
         if (sectionLoopJob?.isActive == true) return
         sectionLoopJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
-                val active = BestPartLoopController.activeLoop.value ?: break
                 val currentPlayer = player ?: break
                 val mediaId = currentPlayer.currentMediaItem?.mediaId
                 val partyLocked = ListenTogether.state.value.let { it.inParty && it.controlsLocked }
-                if (!currentPlayer.isPlaying || mediaId != active.songId || speakers.active || partyLocked) break
+                if (!currentPlayer.isPlaying || speakers.active || partyLocked) break
+
+                val activeLoop = BestPartLoopController.activeLoop.value
+                val activeSegment = BestPartSegmentController.activeSegment.value
+                val watchingLoop = activeLoop != null && mediaId == activeLoop.songId
+                val watchingSegment = activeSegment != null &&
+                    activeSegment.hasSegmentBounds &&
+                    !activeSegment.playFullSong &&
+                    mediaId == activeSegment.songId
+                if (!watchingLoop && !watchingSegment) break
+
                 val pos = crossfade?.loopPositionMs() ?: currentPlayer.currentPosition
-                if (BestPartLoopController.shouldWrap(active, mediaId, pos, partyControlsLocked = false)) {
-                    BestPartLoopController.markInternalWrapSeek(active.startMs)
-                    currentPlayer.seekTo(active.startMs)
+                if (watchingLoop && BestPartLoopController.shouldWrap(activeLoop, mediaId, pos, partyControlsLocked = false)) {
+                    BestPartLoopController.markInternalWrapSeek(activeLoop!!.startMs)
+                    currentPlayer.seekTo(activeLoop.startMs)
+                } else if (watchingSegment) {
+                    val seg = activeSegment!!
+                    when (
+                        BestPartMath.resolveSegmentCompletionAction(
+                            segment = seg,
+                            activeMediaId = mediaId,
+                            positionMs = pos,
+                            hasActiveSectionLoop = watchingLoop,
+                            repeatOne = currentPlayer.repeatMode == Player.REPEAT_MODE_ONE,
+                            hasNextItem = currentPlayer.nextMediaItemIndex != C.INDEX_UNSET,
+                            partyControlsLocked = false,
+                        )
+                    ) {
+                        SegmentAdvanceAction.NONE -> Unit
+                        SegmentAdvanceAction.REPEAT_SEGMENT -> {
+                            if (BestPartSegmentController.markCompletedIfMatching(seg)) {
+                                currentPlayer.seekTo(seg.startMs)
+                                BestPartSegmentController.clearCompletedMarker()
+                            }
+                        }
+                        SegmentAdvanceAction.NEXT_TRACK -> {
+                            if (BestPartSegmentController.markCompletedIfMatching(seg)) {
+                                currentPlayer.seekToNextMediaItem()
+                            }
+                        }
+                        SegmentAdvanceAction.PAUSE_AT_START -> {
+                            if (BestPartSegmentController.markCompletedIfMatching(seg)) {
+                                currentPlayer.pause()
+                                currentPlayer.seekTo(seg.startMs)
+                                BestPartSegmentController.clearCompletedMarker()
+                            }
+                        }
+                    }
                 }
-                delay(180L)
+                delay(150L)
             }
             sectionLoopJob = null
         }
@@ -8952,6 +9040,7 @@ class PlaybackService : MediaLibraryService() {
         private val onQueueUndoRouteChanged: () -> Unit,
         /** Flips the app's own shuffle — the queue edit in [QueueShuffle]. */
         private val onShuffleRequest: () -> Unit,
+        private val onExplicitQueueSeek: (Int, Long) -> Unit = { _, _ -> },
         private val getSubtitle: () -> String?,
     ) : ForwardingPlayer(player), CastSink {
 
@@ -9373,14 +9462,37 @@ class PlaybackService : MediaLibraryService() {
             super.seekForward()
         }
 
+        private fun performSeekToPrevious() {
+            val currentItem = wrappedPlayer.currentMediaItem
+            val anchorMs = if (BestPartSegmentController.isFullSongActiveFor(currentItem)) {
+                null
+            } else {
+                currentItem?.bestPartStartMs
+            }
+            val hasPrevious = wrappedPlayer.previousMediaItemIndex != C.INDEX_UNSET
+            when (
+                resolveAnchoredPreviousAction(
+                    currentPositionMs = wrappedPlayer.currentPosition,
+                    anchorStartMs = anchorMs,
+                    maxSeekToPreviousPositionMs = wrappedPlayer.maxSeekToPreviousPosition,
+                    hasPreviousItem = hasPrevious,
+                )
+            ) {
+                AnchoredPreviousAction.DEFAULT_PLAYER -> wrappedPlayer.seekToPrevious()
+                AnchoredPreviousAction.SEEK_TO_PREVIOUS_ITEM -> wrappedPlayer.seekToPreviousMediaItem()
+                AnchoredPreviousAction.RESTART_ANCHOR -> wrappedPlayer.seekTo(anchorMs ?: 0L)
+            }
+        }
+
         override fun seekToPrevious() {
             if (locked()) return
             onAutoMixInterruptingIntent()
+            crossfade.onSkipRequested()
             if (cast.active) {
                 castPrevious()
                 return
             }
-            super.seekToPrevious()
+            performSeekToPrevious()
         }
 
         override fun seekToDefaultPosition() {
@@ -9390,13 +9502,23 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(0L)
                 return
             }
-            super.seekToDefaultPosition()
+            val currentItem = wrappedPlayer.currentMediaItem
+            val anchorMs = if (BestPartSegmentController.isFullSongActiveFor(currentItem)) {
+                null
+            } else {
+                currentItem?.bestPartStartMs
+            }
+            if (anchorMs != null) {
+                wrappedPlayer.seekTo(anchorMs)
+            } else {
+                super.seekToDefaultPosition()
+            }
         }
 
         override fun seekToDefaultPosition(mediaItemIndex: Int) {
             if (locked()) return
             onAutoMixInterruptingIntent()
-            super.seekToDefaultPosition(mediaItemIndex)
+            seekTo(mediaItemIndex, 0L)
         }
 
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
@@ -9489,14 +9611,22 @@ class PlaybackService : MediaLibraryService() {
             onUserIntent()
             crossfade.onSkipRequested()
             if (mediaItemIndex !in 0 until wrappedPlayer.mediaItemCount) return
+            val targetItem = wrappedPlayer.getMediaItemAt(mediaItemIndex)
+            val resolvedPositionMs = resolveAnchoredSeekPositionMs(
+                targetBestPartStartMs = targetItem.bestPartStartMs,
+                requestedPositionMs = positionMs,
+            )
+            if (mediaItemIndex != wrappedPlayer.currentMediaItemIndex && positionMs > 0L) {
+                onExplicitQueueSeek(mediaItemIndex, resolvedPositionMs)
+            }
             // The track already on the receiver: a position in it is the
             // receiver's to seek, not the paused phone's.
             if (cast.active && mediaItemIndex == wrappedPlayer.currentMediaItemIndex) {
-                cast.seekTo(positionMs)
+                cast.seekTo(resolvedPositionMs)
                 return
             }
             if (mediaItemIndex <= wrappedPlayer.currentMediaItemIndex) {
-                wrappedPlayer.seekTo(mediaItemIndex, positionMs)
+                wrappedPlayer.seekTo(mediaItemIndex, resolvedPositionMs)
                 return
             }
             // A direct choice of a later queue row bypasses items between
@@ -9510,7 +9640,7 @@ class PlaybackService : MediaLibraryService() {
             QueueCoordinator.jumpToQueueItem(
                 wrappedPlayer,
                 mediaItemIndex,
-                positionMs = positionMs,
+                positionMs = resolvedPositionMs,
                 play = false,
             )
         }
@@ -9537,7 +9667,7 @@ class PlaybackService : MediaLibraryService() {
                 castPrevious()
                 return
             }
-            wrappedPlayer.seekToPrevious()
+            performSeekToPrevious()
         }
 
         override fun seekToNextMediaItem() {

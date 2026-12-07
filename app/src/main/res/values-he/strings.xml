@@ -1699,4 +1699,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d שמורים · %2$d שירים</string>
+    <string name="saved_best_parts_summary_one_song">%1$d שמורים · שיר אחד</string>
+    <string name="saved_best_parts_summary_single">שמור אחד · שיר אחד</string>
+    <string name="saved_best_parts_empty">עדיין אין קטעים מועדפים שמורים</string>
+    <string name="saved_best_parts_empty_hint">פתחו את הקטעים הנבחרים של שיר בנגן כדי לשמור בתים ופזמונים</string>
+    <string name="saved_best_parts_play_verse">נגן מ-%1$s</string>
+    <string name="saved_best_parts_remove_part">הסר קטע שמור</string>
+    <string name="saved_best_parts_song_actions">אפשרויות שיר</string>
+    <string name="best_part_play_full_song">נגן שיר מלא</string>
+    <string name="best_part_play_segment_only">נגן קטע נבחר בלבד</string>
 </resources>

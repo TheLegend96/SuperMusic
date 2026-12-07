@@ -1,9 +1,15 @@
 package com.music.bitchord
 
 import com.music.bitchord.data.backup.DeviceManifest
+import com.music.bitchord.data.bestpart.StoredBestPartSong
 import com.music.bitchord.data.bestpart.UserBestPart
 import com.music.bitchord.data.bestpart.UserBestPartsRepository
+import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.stats.Backup
+import com.music.bitchord.playback.AnchoredPreviousAction
+import com.music.bitchord.playback.BestPartSegmentController
+import com.music.bitchord.playback.resolveAnchoredPreviousAction
+import com.music.bitchord.playback.resolveAnchoredSeekPositionMs
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -104,5 +110,108 @@ class UserBestPartsStoreTest {
             ),
         )
         assertEquals("Chorus extended", manifestRoundTrip.userBestParts?.get("abc123def45")?.get(1)?.label)
+    }
+
+    @Test
+    fun songMetadataPersistsPrunesOnFinalDeleteAndRoundTripsInBackup() = runBlocking {
+        val dir = createTempDirectory("best-parts-meta").toFile()
+        try {
+            val file = File(dir, "user_best_parts.json")
+            val repo = UserBestPartsRepository().apply { attachFile(file) }
+            val song = Song(
+                videoId = "track-1",
+                title = "Midnight",
+                artist = "Vibe Artist",
+                thumbnailUrl = "https://example.com/art.jpg",
+                durationText = "3:20",
+            )
+            val meta = StoredBestPartSong.fromSong(song)
+            val p1 = repo.add("track-1", startMs = 60_000L, label = "Chorus", songMeta = meta)!!
+            val p2 = repo.add("track-1", startMs = 110_000L, label = "Outro")!!
+
+            val reloaded = UserBestPartsRepository().apply { attachFile(file) }
+            assertEquals("Midnight", reloaded.metadata.value["track-1"]?.title)
+
+            assertTrue(reloaded.remove("track-1", p1.id))
+            assertNotNull(reloaded.metadata.value["track-1"])
+
+            assertTrue(reloaded.remove("track-1", p2.id))
+            assertNull(reloaded.metadata.value["track-1"])
+
+            val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            val encoded = json.encodeToString(
+                Backup.BackupFile.serializer(),
+                Backup.BackupFile(
+                    userBestParts = mapOf("track-1" to listOf(p1)),
+                    userBestPartSongs = mapOf("track-1" to meta),
+                ),
+            )
+            val decoded = json.decodeFromString(Backup.BackupFile.serializer(), encoded)
+            assertEquals("Vibe Artist", decoded.userBestPartSongs?.get("track-1")?.artist)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun anchoredPreviousAndSeekActionsAlignToSavedBestPartTimestamp() {
+        assertEquals(
+            AnchoredPreviousAction.DEFAULT_PLAYER,
+            resolveAnchoredPreviousAction(
+                currentPositionMs = 5_000L,
+                anchorStartMs = null,
+                maxSeekToPreviousPositionMs = 3_000L,
+                hasPreviousItem = true,
+            ),
+        )
+        assertEquals(
+            AnchoredPreviousAction.SEEK_TO_PREVIOUS_ITEM,
+            resolveAnchoredPreviousAction(
+                currentPositionMs = 85_500L,
+                anchorStartMs = 84_000L,
+                maxSeekToPreviousPositionMs = 3_000L,
+                hasPreviousItem = true,
+            ),
+        )
+        assertEquals(
+            AnchoredPreviousAction.RESTART_ANCHOR,
+            resolveAnchoredPreviousAction(
+                currentPositionMs = 92_000L,
+                anchorStartMs = 84_000L,
+                maxSeekToPreviousPositionMs = 3_000L,
+                hasPreviousItem = true,
+            ),
+        )
+        assertEquals(
+            AnchoredPreviousAction.RESTART_ANCHOR,
+            resolveAnchoredPreviousAction(
+                currentPositionMs = 84_500L,
+                anchorStartMs = 84_000L,
+                maxSeekToPreviousPositionMs = 3_000L,
+                hasPreviousItem = false,
+            ),
+        )
+        assertEquals(84_000L, resolveAnchoredSeekPositionMs(84_000L, 0L))
+        assertEquals(130_000L, resolveAnchoredSeekPositionMs(84_000L, 130_000L))
+        assertEquals(0L, resolveAnchoredSeekPositionMs(null, 0L))
+    }
+
+    @Test
+    fun segmentControllerGuardsDuplicateAdvanceAndResetsFullSongOnTrackChange() {
+        val seg1 = com.music.bitchord.data.bestpart.ActiveBestPartSegment(
+            queueEntryId = "q-1",
+            songId = "s-1",
+            partId = "p-1",
+            label = "Verse",
+            startMs = 20_000L,
+            endMs = 45_000L,
+            playFullSong = false,
+        )
+        assertTrue(BestPartSegmentController.markCompletedIfMatching(seg1))
+        assertFalse(BestPartSegmentController.markCompletedIfMatching(seg1))
+
+        val seg2 = seg1.copy(queueEntryId = "q-2", partId = "p-2")
+        assertTrue(BestPartSegmentController.markCompletedIfMatching(seg2))
+        BestPartSegmentController.clear()
     }
 }

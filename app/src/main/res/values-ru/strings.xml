@@ -1733,4 +1733,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d сохранено · %2$d треков</string>
+    <string name="saved_best_parts_summary_one_song">%1$d сохранено · 1 трек</string>
+    <string name="saved_best_parts_summary_single">1 сохранено · 1 трек</string>
+    <string name="saved_best_parts_empty">Сохранённых фрагментов пока нет</string>
+    <string name="saved_best_parts_empty_hint">Откройте лучшие фрагменты в плеере, чтобы сохранить куплеты и припевы</string>
+    <string name="saved_best_parts_play_verse">Воспроизвести с %1$s</string>
+    <string name="saved_best_parts_remove_part">Удалить фрагмент</string>
+    <string name="saved_best_parts_song_actions">Параметры трека</string>
+    <string name="best_part_play_full_song">Воспроизвести весь трек</string>
+    <string name="best_part_play_segment_only">Только лучший фрагмент</string>
 </resources>

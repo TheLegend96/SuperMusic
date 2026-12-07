@@ -28,6 +28,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.playback.BestPartLoopController
+import com.music.bitchord.playback.BestPartSegmentController
 import com.music.bitchord.playback.MusicOnlyPlayback
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
@@ -157,19 +158,29 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         endMs = endMs,
         label = label,
         durationMs = durationMs,
+        songMeta = com.music.bitchord.data.bestpart.StoredBestPartSong.fromSong(song),
     )
 
     override suspend fun updateUserBestPart(
         song: Song,
         part: UserBestPart,
         durationMs: Long?,
-    ): UserBestPart? = UserBestPartsStore.update(song.videoId, part, durationMs)?.also { updated ->
+    ): UserBestPart? = UserBestPartsStore.update(
+        videoId = song.videoId,
+        part = part,
+        durationMs = durationMs,
+        songMeta = com.music.bitchord.data.bestpart.StoredBestPartSong.fromSong(song),
+    )?.also { updated ->
         BestPartLoopController.updateIfActive(song.videoId, updated, durationMs)
+        BestPartSegmentController.refreshIfUpdated(song.videoId, updated, durationMs)
     }
 
     override suspend fun deleteUserBestPart(song: Song, id: String): Boolean {
         val removed = UserBestPartsStore.remove(song.videoId, id)
-        if (removed) BestPartLoopController.clearIfDeleted(song.videoId, id)
+        if (removed) {
+            BestPartLoopController.clearIfDeleted(song.videoId, id)
+            BestPartSegmentController.clearIfDeleted(song.videoId, id)
+        }
         return removed
     }
 

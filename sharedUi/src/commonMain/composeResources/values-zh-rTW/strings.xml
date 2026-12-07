@@ -241,4 +241,6 @@
     <string name="best_part_remove">移除</string>
     <string name="best_part_done">完成</string>
     <string name="best_part_save_from_lyrics">儲存段落</string>
+    <string name="best_part_save_new">儲存新片段</string>
+    <string name="best_parts_shelf_subtitle">已儲存的主歌與副歌</string>
 </resources>

@@ -1689,4 +1689,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d gespeichert · %2$d Titel</string>
+    <string name="saved_best_parts_summary_one_song">%1$d gespeichert · 1 Titel</string>
+    <string name="saved_best_parts_summary_single">1 gespeichert · 1 Titel</string>
+    <string name="saved_best_parts_empty">Noch keine besten Stellen gespeichert</string>
+    <string name="saved_best_parts_empty_hint">Öffne im Player die besten Stellen eines Titels, um Strophen und Hooks zu merken</string>
+    <string name="saved_best_parts_play_verse">Ab %1$s abspielen</string>
+    <string name="saved_best_parts_remove_part">Gespeicherte Stelle entfernen</string>
+    <string name="saved_best_parts_song_actions">Titeloptionen</string>
+    <string name="best_part_play_full_song">Ganzen Titel abspielen</string>
+    <string name="best_part_play_segment_only">Nur beste Stelle abspielen</string>
 </resources>

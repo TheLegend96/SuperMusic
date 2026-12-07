@@ -1666,4 +1666,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">บันทึก %1$d รายการ · %2$d เพลง</string>
+    <string name="saved_best_parts_summary_one_song">บันทึก %1$d รายการ · 1 เพลง</string>
+    <string name="saved_best_parts_summary_single">บันทึก 1 รายการ · 1 เพลง</string>
+    <string name="saved_best_parts_empty">ยังไม่มีช่วงเพลงโปรดที่บันทึกไว้</string>
+    <string name="saved_best_parts_empty_hint">เปิดหน้าต่างช่วงเพลงโปรดในเครื่องเล่นเพื่อบันทึกท่อนร้องและฮุก</string>
+    <string name="saved_best_parts_play_verse">เล่นจาก %1$s</string>
+    <string name="saved_best_parts_remove_part">ลบช่วงเพลงที่บันทึกไว้</string>
+    <string name="saved_best_parts_song_actions">ตัวเลือกเพลง</string>
+    <string name="best_part_play_full_song">เล่นเต็มเพลง</string>
+    <string name="best_part_play_segment_only">เล่นเฉพาะช่วงโปรด</string>
 </resources>

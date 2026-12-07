@@ -198,13 +198,9 @@ internal fun BestPartsDrawer(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = stringResource(
-                            Res.string.best_part_save_at,
-                            BestPartMath.formatTimestampMs(liveSecondsMs),
-                        ),
+                        text = stringResource(Res.string.best_part_save_new),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.W600,
-                            fontFeatureSettings = "tnum",
                         ),
                         color = onAccent,
                         maxLines = 1,

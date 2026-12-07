@@ -1524,4 +1524,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d개 저장됨 · %2$d곡</string>
+    <string name="saved_best_parts_summary_one_song">%1$d개 저장됨 · 1곡</string>
+    <string name="saved_best_parts_summary_single">1개 저장됨 · 1곡</string>
+    <string name="saved_best_parts_empty">저장된 베스트 파트가 없습니다</string>
+    <string name="saved_best_parts_empty_hint">플레이어의 베스트 파트에서 마음에 드는 구간과 훅을 저장하세요</string>
+    <string name="saved_best_parts_play_verse">%1$s부터 재생</string>
+    <string name="saved_best_parts_remove_part">저장된 파트 삭제</string>
+    <string name="saved_best_parts_song_actions">곡 옵션</string>
+    <string name="best_part_play_full_song">전체 곡 재생</string>
+    <string name="best_part_play_segment_only">베스트 파트만 재생</string>
 </resources>

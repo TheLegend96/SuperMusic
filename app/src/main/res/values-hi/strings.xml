@@ -1689,4 +1689,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d सहेजे गए · %2$d गाने</string>
+    <string name="saved_best_parts_summary_one_song">%1$d सहेजे गए · 1 गाना</string>
+    <string name="saved_best_parts_summary_single">1 सहेजा गया · 1 गाना</string>
+    <string name="saved_best_parts_empty">अभी कोई पसंदीदा हिस्सा सहेजा नहीं गया</string>
+    <string name="saved_best_parts_empty_hint">अंतरे और हुक सहेजने के लिए प्लेयर में किसी गाने के बेस्ट पार्ट्स खोलें</string>
+    <string name="saved_best_parts_play_verse">%1$s से चलाएं</string>
+    <string name="saved_best_parts_remove_part">सहेजा गया हिस्सा हटाएं</string>
+    <string name="saved_best_parts_song_actions">गाने के विकल्प</string>
+    <string name="best_part_play_full_song">पूरा गाना चलाएं</string>
+    <string name="best_part_play_segment_only">केवल पसंदीदा हिस्सा चलाएं</string>
 </resources>

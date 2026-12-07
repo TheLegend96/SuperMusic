@@ -1633,4 +1633,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d salvati · %2$d brani</string>
+    <string name="saved_best_parts_summary_one_song">%1$d salvati · 1 brano</string>
+    <string name="saved_best_parts_summary_single">1 salvato · 1 brano</string>
+    <string name="saved_best_parts_empty">Nessuna parte migliore salvata</string>
+    <string name="saved_best_parts_empty_hint">Apri Parti migliori dal lettore per salvare strofe e ritornelli</string>
+    <string name="saved_best_parts_play_verse">Riproduci da %1$s</string>
+    <string name="saved_best_parts_remove_part">Rimuovi parte salvata</string>
+    <string name="saved_best_parts_song_actions">Opzioni brano</string>
+    <string name="best_part_play_full_song">Riproduci brano intero</string>
+    <string name="best_part_play_segment_only">Solo parte migliore</string>
 </resources>

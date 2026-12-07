@@ -434,6 +434,7 @@ enum class PlaybackSourceType {
     EXPLORE,
     BROWSE,
     SHARED_LINK,
+    BEST_PARTS,
     QUEUE,
 }
 

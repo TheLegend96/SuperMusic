@@ -191,6 +191,12 @@ import com.music.bitchord.ui.screens.DiscordDialogHost
 import com.music.bitchord.ui.screens.DiscordScreen
 import com.music.bitchord.ui.screens.EqualizerScreen
 import com.music.bitchord.ui.screens.HistoryScreen
+import com.music.bitchord.ui.screens.SavedBestPartsScreen
+import com.music.bitchord.ui.screens.launchBestPartsPlayback
+import com.music.bitchord.ui.screens.rememberActiveBestPartId
+import com.music.bitchord.ui.screens.rememberActiveBestPartSegment
+import com.music.bitchord.ui.screens.rememberSavedBestParts
+import com.music.bitchord.ui.screens.toggleBestPartFullSongPlayback
 import com.music.bitchord.ui.screens.LibraryReplayEntry
 import com.music.bitchord.ui.screens.libraryDeviceItems
 import com.music.bitchord.ui.screens.SPOTIFY_BROWSE_ID
@@ -232,8 +238,14 @@ import com.music.bitchord.playback.undoQueueEdit
 import com.music.bitchord.playback.fromAutoplay
 import com.music.bitchord.playback.hasYouTubeOriginal
 import com.music.bitchord.playback.loadAutoplayTracks
+import com.music.bitchord.data.bestpart.SavedBestPartEntry
+import com.music.bitchord.data.bestpart.UserBestPartsStore
+import com.music.bitchord.playback.AnchoredPreviousAction
 import com.music.bitchord.playback.BestPartLoopController
+import com.music.bitchord.playback.BestPartSegmentController
+import com.music.bitchord.playback.bestPartStartMs
 import com.music.bitchord.playback.playSongs
+import com.music.bitchord.playback.resolveAnchoredPreviousAction
 import com.music.bitchord.playback.BoundedQueuePlanner
 import com.music.bitchord.playback.playBoundedContext
 import com.music.bitchord.playback.contextEntryKey
@@ -318,6 +330,7 @@ import com.music.bitchord.ui.components.UpdateAvailableDialog
 import com.music.bitchord.ui.components.WebDavConflictAlert
 import com.music.bitchord.ui.components.FieldConfig
 import com.music.bitchord.ui.icons.BitChordIcons
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.TopPicks
@@ -1147,6 +1160,7 @@ private fun BitChordApp(
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    val activeBestPartId = rememberActiveBestPartId(controller)
     val queueUndo by QueueScreenUndo.notice.collectAsStateWithLifecycle()
     // A music video's picture follows this controller's clock — see [MusicVideoEngine].
     DisposableEffect(controller) {
@@ -1282,7 +1296,13 @@ private fun BitChordApp(
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     val historyListState = rememberLazyListState()
+    val bestPartsListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
+    val bestPartEntries = rememberSavedBestParts(
+        currentSong = player.song,
+        queueSongs = player.queue,
+        historySongs = (historyState as? UiState.Success)?.data.orEmpty(),
+    )
     val moodsGridState = rememberLazyGridState()
     val searchListState = rememberLazyListState()
     val mixesListState = rememberLazyListState()
@@ -1410,6 +1430,7 @@ private fun BitChordApp(
     val radioLabel = stringResource(R.string.radio)
     val searchLabel = stringResource(R.string.search)
     val historyLabel = stringResource(R.string.history)
+    val bestPartsLabel = stringResource(R.string.best_parts)
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
@@ -1671,6 +1692,20 @@ private fun BitChordApp(
             id = first?.playbackSourceId,
         )
         playFrom(songs, index, source)
+    }
+    val playBestPartsFrom: (List<SavedBestPartEntry>, Int) -> Unit = { entries, startIndex ->
+        if (startIndex in entries.indices) {
+            playRequestGeneration++
+            activeRadioSeed = null
+            launchBestPartsPlayback(
+                scope = scope,
+                controller = controller,
+                refusedByHost = refusedByHost,
+                bestPartsLabel = bestPartsLabel,
+                entries = entries,
+                startIndex = startIndex,
+            )
+        }
     }
     LaunchedEffect(player.song?.videoId) {
         if (optimisticVersionSong?.videoId == player.song?.videoId ||
@@ -2683,7 +2718,17 @@ private fun BitChordApp(
             onPrevious = { controller?.seekToPrevious() },
             previousRestarts = {
                 controller?.let {
-                    it.currentPosition > it.maxSeekToPreviousPosition || !it.hasPreviousMediaItem()
+                    val anchorMs = if (BestPartSegmentController.isFullSongActiveFor(it.currentMediaItem)) {
+                        null
+                    } else {
+                        it.currentMediaItem?.bestPartStartMs
+                    }
+                    resolveAnchoredPreviousAction(
+                        currentPositionMs = it.currentPosition,
+                        anchorStartMs = anchorMs,
+                        maxSeekToPreviousPositionMs = it.maxSeekToPreviousPosition,
+                        hasPreviousItem = it.previousMediaItemIndex != C.INDEX_UNSET,
+                    ) != AnchoredPreviousAction.SEEK_TO_PREVIOUS_ITEM
                 } ?: true
             },
             currentPlaybackSong = { controller?.currentMediaItem?.toSong() },
@@ -2933,6 +2978,9 @@ private fun BitChordApp(
                             ),
                         )
                     }
+                    PlaybackSourceType.BEST_PARTS -> {
+                        navigator.push(AppRoute.SavedBestParts)
+                    }
                     // Handled inside NowPlayingScreen by opening its queue.
                     PlaybackSourceType.QUEUE -> Unit
                 }
@@ -3137,6 +3185,32 @@ private fun BitChordApp(
                                 },
                                 onSongSwipe = onSongSwipe,
                                 onRetry = viewModel::loadHistory,
+                                contentPadding = listPadding,
+                            )
+                        } else if (pageRoute == AppRoute.SavedBestParts) {
+                            SavedBestPartsScreen(
+                                entries = bestPartEntries,
+                                listState = bestPartsListState,
+                                activeSongId = player.song?.videoId,
+                                activeBestPartId = activeBestPartId,
+                                isPlaying = player.isPlaying,
+                                onPlayFromIndex = { index ->
+                                    playBestPartsFrom(bestPartEntries, index)
+                                },
+                                onShuffleAll = {
+                                    if (bestPartEntries.isNotEmpty()) {
+                                        QueueShuffle.enableForNextQueue()
+                                        playBestPartsFrom(bestPartEntries, bestPartEntries.indices.random())
+                                    }
+                                },
+                                onSongMoreClick = openSongMenu,
+                                onRemovePart = { entry ->
+                                    scope.launch {
+                                        if (UserBestPartsStore.remove(entry.song.videoId, entry.part.id)) {
+                                            BestPartSegmentController.clearIfDeleted(entry.song.videoId, entry.part.id)
+                                        }
+                                    }
+                                },
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute is AppRoute.LibraryShowAll) {
@@ -3901,6 +3975,15 @@ private fun BitChordApp(
                                 onNewPlaylist = { creatingPlaylist = true },
                                 onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
+                                bestPartItems = bestPartEntries,
+                                activeBestPartSongId = player.song?.videoId,
+                                activeBestPartId = activeBestPartId,
+                                isPlaying = player.isPlaying,
+                                onBestPartItemClick = { index ->
+                                    playBestPartsFrom(bestPartEntries, index)
+                                },
+                                onBestPartItemLongPress = { entry -> openSongMenu(entry.song) },
+                                onShowAllBestParts = { navigator.push(AppRoute.SavedBestParts) },
                                 replay = {
                                     LibraryReplayEntry(
                                         cards = replayCards,
@@ -4014,6 +4097,7 @@ private fun BitChordApp(
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
+                        AppRoute.SavedBestParts -> stringResource(R.string.best_parts)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
@@ -4695,10 +4779,15 @@ private fun BitChordApp(
             }
             val menuController = controller
             val isMenuTrackPlaying = menuController?.currentMediaItem?.mediaId == song.videoId
+            val activeMenuBestPartSegment = rememberActiveBestPartSegment()
             SongActionsMenu(
                 song = song,
                 fromQueue = fromQueue,
                 signedIn = signedIn,
+                activeBestPartSegment = activeMenuBestPartSegment.takeIf { isMenuTrackPlaying },
+                onToggleBestPartFullSong = {
+                    toggleBestPartFullSongPlayback(controller, song.videoId)
+                },
                 currentPlaybackPositionMs = if (menuController != null && isMenuTrackPlaying) {
                     { menuController.currentPosition }
                 } else null,

@@ -1660,4 +1660,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d tersimpan · %2$d lagu</string>
+    <string name="saved_best_parts_summary_one_song">%1$d tersimpan · 1 lagu</string>
+    <string name="saved_best_parts_summary_single">1 tersimpan · 1 lagu</string>
+    <string name="saved_best_parts_empty">Belum ada bagian terbaik tersimpan</string>
+    <string name="saved_best_parts_empty_hint">Buka lembar Bagian Terbaik lagu di pemutar untuk menandai bait dan hook</string>
+    <string name="saved_best_parts_play_verse">Putar dari %1$s</string>
+    <string name="saved_best_parts_remove_part">Hapus bagian tersimpan</string>
+    <string name="saved_best_parts_song_actions">Opsi lagu</string>
+    <string name="best_part_play_full_song">Putar lagu penuh</string>
+    <string name="best_part_play_segment_only">Putar bagian terbaik saja</string>
 </resources>

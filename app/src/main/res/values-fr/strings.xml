@@ -1695,4 +1695,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d enregistrés · %2$d titres</string>
+    <string name="saved_best_parts_summary_one_song">%1$d enregistrés · 1 titre</string>
+    <string name="saved_best_parts_summary_single">1 enregistré · 1 titre</string>
+    <string name="saved_best_parts_empty">Aucun meilleur moment enregistré</string>
+    <string name="saved_best_parts_empty_hint">Ouvrez la fiche Meilleurs moments dans le lecteur pour enregistrer vos couplets</string>
+    <string name="saved_best_parts_play_verse">Lire à partir de %1$s</string>
+    <string name="saved_best_parts_remove_part">Supprimer l’extrait enregistré</string>
+    <string name="saved_best_parts_song_actions">Options du titre</string>
+    <string name="best_part_play_full_song">Lire le titre entier</string>
+    <string name="best_part_play_segment_only">Meilleur moment uniquement</string>
 </resources>

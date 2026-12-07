@@ -1646,4 +1646,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">%1$d kayıtlı · %2$d şarkı</string>
+    <string name="saved_best_parts_summary_one_song">%1$d kayıtlı · 1 şarkı</string>
+    <string name="saved_best_parts_summary_single">1 kayıtlı · 1 şarkı</string>
+    <string name="saved_best_parts_empty">Henüz kaydedilmiş en iyi bölüm yok</string>
+    <string name="saved_best_parts_empty_hint">Kıtaları ve nakaratları kaydetmek için oynatıcıda En İyi Bölümler panelini açın</string>
+    <string name="saved_best_parts_play_verse">%1$s anından çal</string>
+    <string name="saved_best_parts_remove_part">Kaydedilen bölümü kaldır</string>
+    <string name="saved_best_parts_song_actions">Şarkı seçenekleri</string>
+    <string name="best_part_play_full_song">Tam şarkıyı çal</string>
+    <string name="best_part_play_segment_only">Sadece en iyi bölümü çal</string>
 </resources>

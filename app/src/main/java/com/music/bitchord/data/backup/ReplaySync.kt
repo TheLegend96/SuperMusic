@@ -2,6 +2,7 @@ package com.music.bitchord.data.backup
 
 import android.content.Context
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.data.bestpart.StoredBestPartSong
 import com.music.bitchord.data.bestpart.UserBestPart
 import com.music.bitchord.data.bestpart.UserBestPartsStore
 import com.music.bitchord.data.settings.AppSettings
@@ -61,6 +62,7 @@ data class DeviceManifest(
     val settings: Map<String, Backup.PrefValue> = emptyMap(),
     /** That device's saved best parts per track. */
     val userBestParts: Map<String, List<UserBestPart>>? = null,
+    val userBestPartSongs: Map<String, StoredBestPartSong>? = null,
 ) {
     companion object {
         const val SCHEMA = 1
@@ -273,6 +275,7 @@ object ReplaySync {
                 months = hashes,
                 settings = AppSettings.exportPrefs().mapNotNull { (k, v) -> Backup.PrefValue.of(v)?.let { k to it } }.toMap(),
                 userBestParts = UserBestPartsStore.exportAll(),
+                userBestPartSongs = UserBestPartsStore.exportMetadata(),
             )
             val written = DriveApi.put(
                 token = token,
@@ -387,7 +390,13 @@ object ReplaySync {
         }
         ListeningStats.importAll(combined)
         AppSettings.importPrefs(manifest.settings.mapValues { it.value.decoded() })
-        manifest.userBestParts?.let { UserBestPartsStore.importAll(it, mergeExisting = keepLocal) }
+        manifest.userBestParts?.let {
+            UserBestPartsStore.importAll(
+                it,
+                mergeExisting = keepLocal,
+                importedMetadata = manifest.userBestPartSongs.orEmpty(),
+            )
+        }
         SearchHistory.reload()
 
         // What is in Drive for this partition is exactly what came down, so

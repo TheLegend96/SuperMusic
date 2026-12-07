@@ -1101,6 +1101,11 @@ class CrossfadeController(
             return
         }
 
+        val upcomingIndex = player.nextMediaItemIndex
+        if (upcomingIndex != C.INDEX_UNSET && player.getMediaItemAt(upcomingIndex).bestPartStartMs != null) {
+            return
+        }
+
         if (configuredFadeMs() <= 0L) return
         // Repeat-all over a one-item queue resolves "next" to the current item:
         // blending it would be the same recording played against itself.
@@ -1154,7 +1159,7 @@ class CrossfadeController(
         // Even a manual catalogue match is still video-origin. AutoMix's
         // analysis and cueing are deliberately never applied to either side
         // of a transition involving a video row.
-        if (currentItem.isVideoOrigin || nextItem.isVideoOrigin) {
+        if (currentItem.isVideoOrigin || nextItem.isVideoOrigin || nextItem.bestPartStartMs != null) {
             AppSettings.smartTransitionWindow.value = null
             AppSettings.smartMixInProgress.value = false
             return

@@ -241,4 +241,6 @@
     <string name="best_part_remove">हटाएँ</string>
     <string name="best_part_done">हो गया</string>
     <string name="best_part_save_from_lyrics">हिस्सा सेव करें</string>
+    <string name="best_part_save_new">नया सहेजें</string>
+    <string name="best_parts_shelf_subtitle">सहेजे गए अंतरे और हुक</string>
 </resources>

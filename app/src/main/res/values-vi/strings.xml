@@ -1600,4 +1600,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">Đã lưu %1$d · %2$d bài hát</string>
+    <string name="saved_best_parts_summary_one_song">Đã lưu %1$d · 1 bài hát</string>
+    <string name="saved_best_parts_summary_single">Đã lưu 1 · 1 bài hát</string>
+    <string name="saved_best_parts_empty">Chưa có đoạn hay nhất nào được lưu</string>
+    <string name="saved_best_parts_empty_hint">Mở mục Đoạn hay nhất trong trình phát để đánh dấu câu hát và điệp khúc</string>
+    <string name="saved_best_parts_play_verse">Phát từ %1$s</string>
+    <string name="saved_best_parts_remove_part">Xóa đoạn đã lưu</string>
+    <string name="saved_best_parts_song_actions">Tùy chọn bài hát</string>
+    <string name="best_part_play_full_song">Phát cả bài hát</string>
+    <string name="best_part_play_segment_only">Chỉ phát đoạn hay nhất</string>
 </resources>

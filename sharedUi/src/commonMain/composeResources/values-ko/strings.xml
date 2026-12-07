@@ -321,4 +321,6 @@
     <string name="best_part_remove">삭제</string>
     <string name="best_part_done">완료</string>
     <string name="best_part_save_from_lyrics">구간 저장</string>
+    <string name="best_part_save_new">새로 저장</string>
+    <string name="best_parts_shelf_subtitle">저장된 벌스 및 훅</string>
 </resources>

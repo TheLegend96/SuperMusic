@@ -1741,4 +1741,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">Zapisano %1$d · %2$d utworów</string>
+    <string name="saved_best_parts_summary_one_song">Zapisano %1$d · 1 utwór</string>
+    <string name="saved_best_parts_summary_single">Zapisano 1 · 1 utwór</string>
+    <string name="saved_best_parts_empty">Brak zapisanych fragmentów</string>
+    <string name="saved_best_parts_empty_hint">Otwórz panel Najlepsze fragmenty w odtwarzaczu, aby zapisać zwrotki i refreny</string>
+    <string name="saved_best_parts_play_verse">Odtwórz od %1$s</string>
+    <string name="saved_best_parts_remove_part">Usuń zapisany fragment</string>
+    <string name="saved_best_parts_song_actions">Opcje utworu</string>
+    <string name="best_part_play_full_song">Odtwórz cały utwór</string>
+    <string name="best_part_play_segment_only">Tylko najlepszy fragment</string>
 </resources>

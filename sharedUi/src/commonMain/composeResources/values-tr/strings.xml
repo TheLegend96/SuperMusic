@@ -241,4 +241,6 @@
     <string name="best_part_remove">Kaldır</string>
     <string name="best_part_done">Bitti</string>
     <string name="best_part_save_from_lyrics">Bölümü kaydet</string>
+    <string name="best_part_save_new">Yeni kaydet</string>
+    <string name="best_parts_shelf_subtitle">Kaydedilen kıtalar ve nakaratlar</string>
 </resources>

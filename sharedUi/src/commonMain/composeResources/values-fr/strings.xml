@@ -241,4 +241,6 @@
     <string name="best_part_remove">Supprimer</string>
     <string name="best_part_done">Terminé</string>
     <string name="best_part_save_from_lyrics">Enregistrer la section</string>
+    <string name="best_part_save_new">Enregistrer</string>
+    <string name="best_parts_shelf_subtitle">Couplets et refrains enregistrés</string>
 </resources>

@@ -67,7 +67,7 @@ internal object PlaybackFallback {
  */
 internal fun MediaItem.toYouTubeFallbackMediaItem(): MediaItem? {
     val song = toSong()
-    if (song.hasYouTubeOriginal()) return song.toDirectYouTubeMediaItem()
+    if (song.hasYouTubeOriginal()) return song.toDirectYouTubeMediaItem().copyBestPartFrom(this)
 
     val currentUri = localConfiguration?.uri ?: return null
     if (currentUri.authority != "source") return null

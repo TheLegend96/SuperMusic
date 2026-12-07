@@ -1660,4 +1660,14 @@
     <string name="font_pair_editorial_sub">Anek + Geist</string>
     <string name="font_pair_classic">Classic</string>
     <string name="font_pair_classic_sub">SF Pro Balanced</string>
+    <string name="saved_best_parts_summary">已儲存 %1$d 個片段 · %2$d 首歌曲</string>
+    <string name="saved_best_parts_summary_one_song">已儲存 %1$d 個片段 · 1 首歌曲</string>
+    <string name="saved_best_parts_summary_single">已儲存 1 個片段 · 1 首歌曲</string>
+    <string name="saved_best_parts_empty">暫無已儲存的精彩片段</string>
+    <string name="saved_best_parts_empty_hint">在播放器中開啟「精彩片段」面板即可收藏主歌與副歌</string>
+    <string name="saved_best_parts_play_verse">從 %1$s 開始播放</string>
+    <string name="saved_best_parts_remove_part">移除已儲存片段</string>
+    <string name="saved_best_parts_song_actions">歌曲選項</string>
+    <string name="best_part_play_full_song">播放完整歌曲</string>
+    <string name="best_part_play_segment_only">僅播放精彩片段</string>
 </resources>

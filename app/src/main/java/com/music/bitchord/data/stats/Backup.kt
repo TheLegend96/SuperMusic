@@ -3,6 +3,7 @@ package com.music.bitchord.data.stats
 import android.content.Context
 import android.net.Uri
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.data.bestpart.StoredBestPartSong
 import com.music.bitchord.data.bestpart.UserBestPart
 import com.music.bitchord.data.bestpart.UserBestPartsStore
 import com.music.bitchord.data.settings.AppSettings
@@ -99,6 +100,7 @@ object Backup {
             }.toMap(),
             listening = buckets,
             userBestParts = UserBestPartsStore.exportAll(),
+            userBestPartSongs = UserBestPartsStore.exportMetadata(),
         )
         (if (pretty) json else compactJson).encodeToStream(BackupFile.serializer(), file, out)
         out.flush()
@@ -137,7 +139,9 @@ object Backup {
 
         ListeningStats.importAll(file.listening)
         AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
-        file.userBestParts?.let { UserBestPartsStore.importAll(it) }
+        file.userBestParts?.let {
+            UserBestPartsStore.importAll(it, importedMetadata = file.userBestPartSongs.orEmpty())
+        }
         // Shares AppSettings' preference file, so it has already been
         // overwritten by the line above — it just doesn't know yet.
         SearchHistory.reload()
@@ -176,6 +180,7 @@ object Backup {
         val settings: Map<String, PrefValue> = emptyMap(),
         val listening: List<StoredBucket> = emptyList(),
         val userBestParts: Map<String, List<UserBestPart>>? = null,
+        val userBestPartSongs: Map<String, StoredBestPartSong>? = null,
     )
 
     /** One preference, with the type it has to be restored as. */
